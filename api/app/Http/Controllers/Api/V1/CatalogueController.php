@@ -7,6 +7,7 @@ use App\Http\Resources\BundleResource;
 use App\Http\Resources\ServiceCategoryResource;
 use App\Http\Resources\ServiceResource;
 use App\Models\Bundle;
+use App\Models\Review;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use Illuminate\Http\JsonResponse;
@@ -52,6 +53,6 @@ class CatalogueController extends Controller
             ->with(['category', 'formFields', 'documentRequirements', 'stages'])
             ->firstOrFail();
 
-        return new ServiceResource($service);
+        return (new ServiceResource($service))->additional(['reviews' => ['summary' => Review::summaryFor($service), 'latest' => Review::latestFor($service)]]);
     }
 }

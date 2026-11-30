@@ -3,6 +3,7 @@ import { AppShell, SidebarNav } from "@/components/app/app-shell";
 import { CommandPalette } from "@/components/app/command-palette";
 import { NotificationMenu, NotificationMenuSkeleton } from "@/components/app/notification-menu";
 import { StaffSessionBanner } from "@/components/app/staff-session-banner";
+import { TeamSessionBanner } from "@/components/app/team-session-banner";
 import { UserMenu, UserMenuSkeleton } from "@/components/app/user-menu";
 import { loadNotifications } from "@/lib/actions/notifications";
 import { requireCustomer } from "@/lib/session";
@@ -44,7 +45,9 @@ async function CustomerUserMenu() {
 
 async function StaffSession() {
   const user = await requireCustomer();
-  return user.signed_in_by ? <StaffSessionBanner customerName={user.name} staffName={user.signed_in_by.name} /> : null;
+  if (user.signed_in_by) return <StaffSessionBanner customerName={user.name} staffName={user.signed_in_by.name} />;
+  if (user.team_access) return <TeamSessionBanner ownerName={user.name} roleLabel={user.team_access.role_label} />;
+  return null;
 }
 
 async function Notifications() {

@@ -11,6 +11,10 @@ export type User = {
   name: string;
   email: string;
   phone: string | null;
+  /** Proved by a texted code. */
+  phone_verified?: boolean;
+  /** Own account only: whether a code can be texted right now. */
+  can_verify_phone?: boolean;
   /** Agreed to updates on WhatsApp. */
   whatsapp_updates?: boolean;
   type: "customer" | "staff";
@@ -21,6 +25,13 @@ export type User = {
   must_change_password?: boolean;
   /** Set when a staff member is signed in as this customer. */
   signed_in_by?: { id: number; name: string } | null;
+  /** Set when a team member is using this customer's account. */
+  team_access?: { member_name: string | null; role: "manager" | "viewer"; role_label: string } | null;
+  two_factor_enabled?: boolean;
+  /** Own account only: admins require two-step sign-in for it. */
+  two_factor_required?: boolean;
+  /** Own account only: staff must set up two-step sign-in before using the admin area. */
+  must_set_up_two_factor?: boolean;
   roles: { name: RoleName; label: string }[];
   /** Staff only. `["*"]` means Super Admin. */
   permissions?: string[];
@@ -954,7 +965,101 @@ export type SmsSettings = {
   sender_id: string | null;
   configured: boolean;
   customers_with_phone: number;
-  events: { key: string; name: string; description: string; enabled: boolean; text: string }[];
+  /** Live from BulkSMS Nigeria (naira); null when no token is saved. */
+  balance?: { total: number | null; sms_wallet: number | null; low: boolean; low_threshold: number; error: string | null } | null;
+  events: { key: string; name: string; group: string; description: string; enabled: boolean; text: string }[];
+};
+
+export type TeamMember = {
+  id: number;
+  email: string;
+  name: string | null;
+  role: "manager" | "viewer";
+  role_label: string;
+  status: "active" | "invited" | "expired";
+  invited_at: string;
+  last_opened_at: string | null;
+};
+
+export type SharedAccount = { id: number; owner_name: string; owner_email: string; role: "manager" | "viewer"; role_label: string; last_opened_at: string | null };
+
+export type TeamInvitation = { owner_name: string; email: string; role: "manager" | "viewer"; role_label: string; has_account: boolean };
+
+export type SecuritySettings = {
+  require_staff_two_factor: boolean;
+  staff: { id: number; name: string; email: string; status: string; two_factor_enabled: boolean; two_factor_since: string | null }[];
+};
+
+export type HealthCheck = { key: string; label: string; status: "ok" | "warning" | "danger" | "off"; summary: string; detail: string | null };
+
+export type SystemHealth = {
+  checks: HealthCheck[];
+  failed_jobs: { id: number; job: string; error: string; failed_at: string }[];
+  checked_at: string;
+};
+
+export type ReviewSummary = { average: number | null; count: number };
+
+export type PublicReview = { id: number; name: string; rating: number; comment: string | null; reply: string | null; created_at: string | null };
+
+export type PublicReviews = { summary: ReviewSummary; latest: PublicReview[] };
+
+export type ReviewPrompt = {
+  kind: "booking" | "order";
+  reference: string;
+  title: string;
+  subtitle: string;
+  finished_at: string | null;
+  review: { id: number; rating: number; comment: string | null; is_published: boolean; reply: string | null } | null;
+};
+
+export type AdminReview = {
+  id: number;
+  rating: number;
+  comment: string | null;
+  is_published: boolean;
+  reply: string | null;
+  replied_at: string | null;
+  customer: { id: number; name: string | null; public_name: string };
+  about: { kind: "space" | "service"; name: string | null; slug: string | null };
+  source_reference: string | null;
+  created_at: string | null;
+};
+
+export type ReferralPage =
+  | { enabled: false }
+  | {
+      enabled: true;
+      code: string;
+      link: string;
+      friend_amount: number;
+      referrer_amount: number;
+      min_spend: number;
+      earned: number;
+      referred: { name: string; joined_at: string | null; rewarded: boolean }[];
+      coupons: { code: string; description: string | null; amount: number; min_spend: number | null; expires_at: string | null; status: "available" | "used" | "expired" }[];
+    };
+
+export type ReferralSettings = {
+  enabled: boolean;
+  friend_amount: number;
+  referrer_amount: number;
+  min_spend: number;
+  expires_days: number;
+  stats: { referred: number; rewarded: number; codes_used: number; discount_given: number };
+};
+
+export type WaitlistEntry = {
+  id: number;
+  space_name: string;
+  space_slug: string;
+  location_name: string;
+  starts_at: string;
+  ends_at: string;
+  date: string;
+  seats: number;
+  status: "waiting" | "notified";
+  notified_at: string | null;
 };
 
 /* ---------- Appointments (staff book clients) ---------- */

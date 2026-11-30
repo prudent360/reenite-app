@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\EmailTemplateKey;
 use App\Models\User;
+use App\Notifications\Channels\SmsChannel;
 use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,8 +22,10 @@ class CustomerMessageNotification extends TemplatedNotification implements Shoul
 
     public const WHATSAPP = 'whatsapp';
 
+    public const SMS = 'sms';
+
     /**
-     * @param  list<string>  $channels  email and/or whatsapp
+     * @param  list<string>  $channels  email, whatsapp and/or sms
      */
     public function __construct(public string $subject, public string $message, public array $channels) {}
 
@@ -39,6 +42,7 @@ class CustomerMessageNotification extends TemplatedNotification implements Shoul
         return array_values(array_filter(parent::via($notifiable), fn (string $channel) => match ($channel) {
             'mail' => in_array(self::EMAIL, $this->channels, true),
             WhatsAppChannel::class => in_array(self::WHATSAPP, $this->channels, true),
+            SmsChannel::class => in_array(self::SMS, $this->channels, true),
             default => true,
         }));
     }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BookWizard } from "@/components/booking/book-wizard";
+import { PublicReviewsSection } from "@/components/growth/public-reviews";
 import { Skeleton } from "@/components/ui/loader";
 import { ApiError, api } from "@/lib/api";
 import { getBookingSettings, getWorkspaceCatalogue } from "@/lib/booking";
@@ -29,6 +30,11 @@ export default async function BookSpacePage({ params, searchParams }: PageProps<
           ))}
         </Suspense>
       </div>
+      <Suspense fallback={null}>
+        {params.then(({ slug }) => (
+          <PublicReviewsSection kind="space" slug={slug} />
+        ))}
+      </Suspense>
     </section>
   );
 }

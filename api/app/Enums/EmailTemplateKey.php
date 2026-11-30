@@ -15,6 +15,9 @@ enum EmailTemplateKey: string
     case CustomerImported = 'customer_imported';
     case CustomerAdded = 'customer_added';
     case CustomerMessage = 'customer_message';
+    case TeamInvite = 'team_invite';
+    case ReferralWelcome = 'referral_welcome';
+    case ReferralReward = 'referral_reward';
     case InvoiceIssued = 'invoice_issued';
     case PaymentReceipt = 'payment_receipt';
     case TransferReceived = 'transfer_received';
@@ -33,6 +36,7 @@ enum EmailTemplateKey: string
     case BookingEndingSoon = 'booking_ending_soon';
     case BookingEnded = 'booking_ended';
     case BookingCancelled = 'booking_cancelled';
+    case WaitlistSpotOpen = 'waitlist_spot_open';
     case GuestAccountInvite = 'guest_account_invite';
     case PassActivated = 'pass_activated';
     case PassExpiring = 'pass_expiring';
@@ -70,11 +74,11 @@ enum EmailTemplateKey: string
     public function group(): string
     {
         return match ($this) {
-            self::EmailVerification, self::PasswordReset, self::StaffInvite, self::PasswordChanged, self::CustomerImported, self::CustomerAdded, self::CustomerMessage => 'Account',
+            self::EmailVerification, self::PasswordReset, self::StaffInvite, self::PasswordChanged, self::CustomerImported, self::CustomerAdded, self::CustomerMessage, self::TeamInvite, self::ReferralWelcome, self::ReferralReward => 'Account',
             self::InvoiceIssued, self::PaymentReceipt, self::TransferReceived, self::TransferRejected, self::InvoiceReminder, self::CheckoutNudge => 'Billing',
             self::OrderReceived, self::OrderUpdated, self::InfoRequested, self::OrderCompleted, self::OrderMessage => 'Orders',
             self::BookingConfirmed, self::BookingAwaitingPayment, self::BookingPendingApproval, self::BookingReminder, self::BookingEndingSoon, self::BookingEnded,
-            self::BookingCancelled, self::GuestAccountInvite => 'Bookings',
+            self::BookingCancelled, self::GuestAccountInvite, self::WaitlistSpotOpen => 'Bookings',
             self::PassActivated, self::PassExpiring, self::MembershipActivated, self::MembershipRenewalDue,
             self::PassRenewalDue, self::RenewalUpcoming, self::RenewalFailed => 'Passes and memberships',
             self::MailReceived, self::MailScanned => 'Virtual office',
@@ -93,7 +97,7 @@ enum EmailTemplateKey: string
      */
     public function showsInApp(): bool
     {
-        return ! in_array($this, [self::EmailVerification, self::PasswordReset, self::StaffInvite, self::CustomerImported, self::CustomerAdded, self::GuestAccountInvite], true);
+        return ! in_array($this, [self::EmailVerification, self::PasswordReset, self::StaffInvite, self::CustomerImported, self::CustomerAdded, self::GuestAccountInvite, self::TeamInvite], true);
     }
 
     public function name(): string
@@ -106,6 +110,10 @@ enum EmailTemplateKey: string
             self::CustomerImported => 'Imported customer: sign-in details',
             self::CustomerAdded => 'Customer added by staff: set a password',
             self::CustomerMessage => 'Message from the team',
+            self::TeamInvite => 'Invitation to a customer team',
+            self::ReferralWelcome => 'Referred friend: welcome discount',
+            self::ReferralReward => 'Referral reward earned',
+            self::WaitlistSpotOpen => 'Waitlist: a spot opened up',
             self::InvoiceIssued => 'New invoice',
             self::PaymentReceipt => 'Payment receipt',
             self::TransferReceived => 'Transfer received',
@@ -164,6 +172,10 @@ enum EmailTemplateKey: string
             self::PasswordChanged => 'Security alert after a password is changed or reset.',
             self::CustomerAdded => 'Sent to a customer a staff member added from the Customers page, with a link to set their password.',
             self::CustomerImported => 'Sent to customers added by import, with their email and temporary password. They choose their own password when they first sign in.',
+            self::ReferralWelcome => "Sent to someone who signs up with a friend's referral link, with their personal discount code.",
+            self::ReferralReward => 'Sent to a customer when a friend they referred makes their first payment, with their reward code.',
+            self::WaitlistSpotOpen => 'Sent to people on the waitlist when a booking at their time is cancelled or released and there is room for them.',
+            self::TeamInvite => 'Sent when a customer invites someone (an accountant or co-founder, say) to use their account.',
             self::CustomerMessage => 'Messages staff send to selected customers from the Customers page. Subject and message are what staff type.',
             self::InvoiceIssued => 'Sent when the team raises an invoice for a customer.',
             self::PaymentReceipt => 'Sent when a payment succeeds, with a link to the receipt.',
@@ -260,6 +272,29 @@ enum EmailTemplateKey: string
             self::BookingReminder => '{{app_name}}: Reminder, {{first_name}}. {{space_name}} at {{location_name}} tomorrow, {{booking_time}}. Check-in code: {{check_in_code}}',
             self::BookingEnded => '{{app_name}}: Thanks for coming in, {{first_name}}. Your {{space_name}} session has ended. We hope to see you again soon.',
             self::BookingCancelled => '{{app_name}}: Hi {{first_name}}, your booking {{booking_reference}} for {{space_name}} on {{booking_date}} has been cancelled. Refund: {{refund_amount}}',
+            self::BookingEndingSoon => '{{app_name}}: Hi {{first_name}}, your {{space_name}} session ends in {{time_left}} ({{end_time}}). Ask at reception to extend.',
+            self::CustomerMessage => '{{app_name}}: Hi {{first_name}}, {{message}}',
+            self::WaitlistSpotOpen => '{{app_name}}: Good news, {{first_name}}! {{space_name}} is now free on {{booking_date}}, {{booking_time}}. Book soon, it goes to whoever books first.',
+            self::InvoiceIssued => '{{app_name}}: Hi {{first_name}}, invoice {{invoice_number}} for {{amount}} is ready, due {{due_date}}. Pay online from your dashboard.',
+            self::InvoiceReminder => '{{app_name}}: Hi {{first_name}}, invoice {{invoice_number}} for {{amount}} {{when}}. Pay online from your dashboard.',
+            self::PaymentReceipt => '{{app_name}}: Thank you, {{first_name}}. We received {{amount}} for {{invoice_number}}. Receipt {{receipt_number}}.',
+            self::TransferRejected => "{{app_name}}: Hi {{first_name}}, we couldn't confirm your transfer of {{amount}} for {{invoice_number}}. Please check your dashboard.",
+            self::RenewalFailed => "{{app_name}}: Hi {{first_name}}, we couldn't renew your {{plan_name}} ({{amount}}). Please update your card from your dashboard.",
+            self::PassExpiring => '{{app_name}}: Hi {{first_name}}, you have {{credits_left}} left on your {{pass_name}}, valid until {{valid_until}}.',
+            self::OrderUpdated => '{{app_name}}: Hi {{first_name}}, your {{service_name}} order {{order_reference}} is now at: {{stage_name}}.',
+            self::InfoRequested => '{{app_name}}: Hi {{first_name}}, we need some information for your {{service_name}} order {{order_reference}}. Please check your dashboard.',
+            self::OrderCompleted => '{{app_name}}: Good news, {{first_name}}! Your {{service_name}} order {{order_reference}} is complete. Your documents are in your dashboard.',
+            self::MailReceived => '{{app_name}}: Hi {{first_name}}, a {{mail_kind}} from {{sender}} arrived for mailbox {{mailbox_number}}.',
+            self::ComplianceDueSoon => '{{app_name}}: Reminder, {{first_name}}. {{deadline}} for {{business_name}} is due {{due_date}} ({{days_left}}).',
+            self::ComplianceOverdue => '{{app_name}}: {{first_name}}, {{deadline}} for {{business_name}} was due {{due_date}}. File it soon to avoid penalties.',
+            self::ConsultationConfirmed => '{{app_name}}: Hi {{first_name}}, your {{consultation_name}} is confirmed for {{consultation_date}}, {{consultation_time}} ({{consultation_mode}}).',
+            self::ConsultationReminder => '{{app_name}}: Reminder, {{first_name}}. Your {{consultation_name}} is tomorrow, {{consultation_time}} ({{consultation_mode}}).',
+            self::ConsultationCancelled => '{{app_name}}: Hi {{first_name}}, your {{consultation_name}} on {{consultation_date}} has been cancelled. Refund: {{refund_amount}}',
+            self::AppointmentScheduled => '{{app_name}}: Hi {{first_name}}, {{staff_name}} booked "{{appointment_title}}" with you on {{appointment_date}}, {{appointment_time}} ({{appointment_mode}}).',
+            self::AppointmentReminder => '{{app_name}}: Reminder, {{first_name}}. "{{appointment_title}}" with {{staff_name}} is tomorrow, {{appointment_time}} ({{appointment_mode}}).',
+            self::AppointmentStartingSoon => '{{app_name}}: {{first_name}}, "{{appointment_title}}" with {{staff_name}} starts soon: {{appointment_time}}.',
+            self::AppointmentChanged => '{{app_name}}: Hi {{first_name}}, "{{appointment_title}}" has moved to {{appointment_date}}, {{appointment_time}}.',
+            self::AppointmentCancelled => '{{app_name}}: Hi {{first_name}}, "{{appointment_title}}" on {{appointment_date}} has been cancelled.',
             default => null,
         };
     }
@@ -271,7 +306,7 @@ enum EmailTemplateKey: string
      */
     public static function defaultSmsEvents(): array
     {
-        return [self::BookingConfirmed, self::BookingEnded, self::BookingCancelled];
+        return [self::BookingConfirmed, self::BookingEnded, self::BookingCancelled, self::InvoiceReminder, self::OrderCompleted, self::MailReceived, self::ComplianceOverdue, self::AppointmentStartingSoon, self::WaitlistSpotOpen];
     }
 
     public function isEssential(): bool
@@ -308,6 +343,10 @@ enum EmailTemplateKey: string
             self::PasswordChanged => $common + ['changed_at' => 'Date and time of the change'],
             self::CustomerImported => $common + ['email' => 'The email they sign in with', 'temporary_password' => 'The temporary password staff set for the import'],
             self::CustomerAdded => $common + ['email' => 'The email they sign in with', 'added_by' => 'The staff member who added them', 'expires_minutes' => 'Minutes until the link expires'],
+            self::ReferralWelcome => $common + ['referrer_name' => 'The friend who referred them', 'coupon_code' => 'Their discount code', 'amount' => 'Discount amount', 'min_spend' => 'Minimum spend, or "any purchase"', 'expires_on' => 'Date the code expires'],
+            self::ReferralReward => $common + ['friend_name' => 'The friend who signed up', 'coupon_code' => 'Their reward code', 'amount' => 'Reward amount', 'min_spend' => 'Minimum spend, or "any purchase"', 'expires_on' => 'Date the code expires'],
+            self::WaitlistSpotOpen => $common + $booking,
+            self::TeamInvite => $common + ['owner_name' => 'Who invited them', 'role' => 'Manager or Viewer', 'role_detail' => 'What that role can do', 'expires_days' => 'Days until the invitation expires'],
             self::CustomerMessage => $common + ['subject' => 'The subject staff typed', 'message' => 'The message staff typed'],
             self::InvoiceIssued => $common + ['invoice_number' => 'Invoice number', 'amount' => 'Amount due', 'due_date' => 'Due date'],
             self::PaymentReceipt => $common + ['invoice_number' => 'Invoice number', 'amount' => 'Amount paid', 'receipt_number' => 'Receipt number', 'payment_method' => 'How they paid'],
@@ -322,7 +361,8 @@ enum EmailTemplateKey: string
             self::OrderMessage => $common + ['order_reference' => 'Order number', 'service_name' => 'Service', 'message' => 'The message', 'officer_name' => 'Officer name'],
             self::BookingConfirmed => $common + $booking + ['amount' => 'Amount paid', 'check_in_code' => 'Code to show at reception', 'cancellation_policy' => 'Cancellation terms'],
             self::BookingAwaitingPayment => $common + $booking + ['amount' => 'Amount due', 'hold_expires' => 'When the hold ends'],
-            self::BookingPendingApproval, self::BookingReminder => $common + $booking,
+            self::BookingPendingApproval => $common + $booking,
+            self::BookingReminder => $common + $booking + ['check_in_code' => 'Code to show at reception'],
             self::BookingEndingSoon => $common + $booking + ['time_left' => 'e.g. 15 minutes or 3 days', 'end_time' => 'When it ends, e.g. 5:00pm today'],
             self::BookingEnded => $common + $booking + ['end_time' => 'When it ended'],
             self::BookingCancelled => $common + $booking + ['refund_amount' => 'Refund due (or "No refund")', 'reason' => 'Why it was cancelled'],
@@ -377,6 +417,34 @@ enum EmailTemplateKey: string
                 'body' => '{{message}}',
                 'button_text' => null,
                 'footer' => 'You are receiving this because you have an account with {{app_name}}.',
+            ],
+            self::ReferralWelcome => [
+                'subject' => '{{referrer_name}} sent you {{amount}} off at {{app_name}}',
+                'heading' => 'Welcome, {{first_name}}!',
+                'body' => "{{referrer_name}} invited you to {{app_name}}, so here is {{amount}} off your first purchase: business registration, workspace bookings, passes or anything else.\n\nYour code is {{coupon_code}}. Enter it at checkout. It works on {{min_spend}} and expires on {{expires_on}}.",
+                'button_text' => 'Explore {{app_name}}',
+                'footer' => 'The code is for your account only.',
+            ],
+            self::ReferralReward => [
+                'subject' => 'You earned {{amount}} off: thanks for referring {{friend_name}}',
+                'heading' => 'Thank you, {{first_name}}!',
+                'body' => "{{friend_name}} made their first purchase with {{app_name}}, so here is {{amount}} off your next one.\n\nYour code is {{coupon_code}}. Enter it at checkout. It works on {{min_spend}} and expires on {{expires_on}}.\n\nKeep sharing your link to earn more.",
+                'button_text' => 'Share my link',
+                'footer' => 'The code is for your account only.',
+            ],
+            self::WaitlistSpotOpen => [
+                'subject' => 'A spot opened up: {{space_name}} on {{booking_date}}',
+                'heading' => 'Good news, {{first_name}}!',
+                'body' => "A booking was cancelled, so {{space_name}} at {{location_name}} is free on {{booking_date}}, {{booking_time}}, the time you were waiting for.\n\nIt goes to whoever books first, so book soon if you still want it.",
+                'button_text' => 'Book now',
+                'footer' => "You're getting this because you joined the waitlist. You can leave it from your dashboard.",
+            ],
+            self::TeamInvite => [
+                'subject' => '{{owner_name}} invited you to their {{app_name}} account',
+                'heading' => 'Hello,',
+                'body' => "{{owner_name}} has invited you to their {{app_name}} account as a {{role}}. {{role_detail}}\n\nSign in or create an account with this email address to accept. The invitation expires in {{expires_days}} days.",
+                'button_text' => 'Accept invitation',
+                'footer' => "If you don't know {{owner_name}}, you can ignore this email.",
             ],
             self::StaffInvite => [
                 'subject' => "You've been invited to the {{app_name}} team",
@@ -507,8 +575,8 @@ enum EmailTemplateKey: string
             self::BookingEnded => [
                 'subject' => 'Thanks for working at {{location_name}}',
                 'heading' => 'Hi {{first_name}},',
-                'body' => "Your {{space_name}} session ({{booking_reference}}) ended at {{end_time}}.\n\nThank you for spending your time with us. We'd love to see you again.",
-                'button_text' => 'View booking',
+                'body' => "Your {{space_name}} session ({{booking_reference}}) ended at {{end_time}}.\n\nThank you for spending your time with us. How did it go? A quick star rating helps us improve and helps others choose.",
+                'button_text' => 'Rate your visit',
                 'footer' => null,
             ],
             self::BookingCancelled => [

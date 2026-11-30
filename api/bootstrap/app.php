@@ -1,14 +1,17 @@
 <?php
 
 use App\Http\Middleware\AcceptUploadGrant;
+use App\Http\Middleware\EnsureTwoFactorWhenRequired;
 use App\Http\Middleware\EnsureUserIsStaff;
 use App\Http\Middleware\GuardImpersonation;
+use App\Http\Middleware\GuardTeamAccess;
 use App\Http\Middleware\LogAdminActivity;
 use App\Http\Middleware\TrustWebApp;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Sentry\Laravel\Integration;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -29,8 +32,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(AcceptUploadGrant::class);
         // Staff signed in as a customer: checks they still may, blocks a few routes and logs their changes.
         $middleware->api(prepend: [GuardImpersonation::class]);
+        // A team member using someone's account: ends access when removed, keeps viewers read-only.
+        $middleware->api(prepend: [GuardTeamAccess::class]);
         $middleware->alias([
             'staff' => EnsureUserIsStaff::class,
+            'two_factor' => EnsureTwoFactorWhenRequired::class,
             'audit' => LogAdminActivity::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
@@ -38,6 +44,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Unhandled errors go to Sentry when SENTRY_LARAVEL_DSN is set; nothing is sent without it.
+        Integration::handles($exceptions);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

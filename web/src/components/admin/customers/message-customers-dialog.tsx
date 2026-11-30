@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Mail, MessageCircle, X } from "lucide-react";
+import { Mail, MessageCircle, MessageSquareText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/ui/loader";
 import { messageCustomers } from "@/lib/actions/admin";
 import type { User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Channel = "email" | "whatsapp";
+type Channel = "email" | "whatsapp" | "sms";
 
-/** Writes one message to the selected customers, by email, WhatsApp or both. */
+/** Writes one message to the selected customers, by any mix of email, WhatsApp and SMS. */
 export function MessageCustomersDialog({ customers, onClose }: { customers: User[]; onClose: (sent: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [subject, setSubject] = useState("");
@@ -89,6 +89,13 @@ export function MessageCustomersDialog({ customers, onClose }: { customers: User
               description="Only customers who agreed to WhatsApp updates, once your “Message from the team” template is approved in Settings, WhatsApp."
               checked={channels.includes("whatsapp")}
               onChange={() => toggle("whatsapp")}
+            />
+            <ChannelOption
+              icon={MessageSquareText}
+              label="SMS"
+              description="Customers with a phone number, once SMS is set up in Settings, SMS. Long messages cost more: each 160 characters is one text."
+              checked={channels.includes("sms")}
+              onChange={() => toggle("sms")}
             />
             {errors.channels && <span className="block text-sm text-danger">{errors.channels[0]}</span>}
           </fieldset>

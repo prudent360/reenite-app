@@ -38,9 +38,12 @@ class BookingNotification extends TemplatedNotification
 
     protected function actionUrl(User $notifiable): string
     {
-        return $this->key === EmailTemplateKey::GuestAccountInvite
-            ? FrontendLinks::register($notifiable->email)
-            : FrontendLinks::booking($this->booking);
+        return match (true) {
+            $this->key === EmailTemplateKey::GuestAccountInvite => FrontendLinks::register($notifiable->email),
+            // Customers with an account are asked how it went; guests can't sign in to review.
+            $this->key === EmailTemplateKey::BookingEnded && ! $notifiable->isGuest() => FrontendLinks::review('booking', (string) $this->booking->reference),
+            default => FrontendLinks::booking($this->booking),
+        };
     }
 
     /**

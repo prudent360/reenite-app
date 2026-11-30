@@ -112,7 +112,7 @@ export async function deleteCustomers(ids: number[]): Promise<BulkResult> {
   }
 }
 
-export async function messageCustomers(ids: number[], input: { subject: string; message: string; channels: ("email" | "whatsapp")[] }): Promise<BulkResult> {
+export async function messageCustomers(ids: number[], input: { subject: string; message: string; channels: ("email" | "whatsapp" | "sms")[] }): Promise<BulkResult> {
   try {
     const result = await api<{ recipients: number; message: string }>("/admin/customers/bulk/message", { method: "POST", body: { ids, ...input } });
     return { ok: true, message: result.message, count: result.recipients };

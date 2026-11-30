@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, Card, CardHeader } from "@/components/ui/card";
 import { TextField, TextareaField } from "@/components/ui/form";
 import { DotLoader } from "@/components/ui/loader";
+import { WaitlistJoin } from "@/components/booking/waitlist-join";
 import { createBooking, getAvailability, getQuote, getSeatMap, type BookingInput } from "@/lib/actions/bookings";
 import { bookingToday, formatWhen, type BookingPreset } from "@/lib/booking-format";
 import type { BookingQuote, DayAvailability, RateUnit, SeatMap, Space, User } from "@/lib/types";
@@ -369,9 +370,14 @@ export function BookForm({
             ) : shownDay?.closed ? (
               <p className="text-sm text-muted">{shownDay.reason ?? "Closed that day."} Please choose another date.</p>
             ) : starts.length === 0 ? (
-              <p className="text-sm text-muted">
-                {hourly ? `No free ${formatMinutes(quantity * 60)} slots that day. Try a shorter booking or another date.` : "It isn't free for the rest of that day. Please choose another start date."}
-              </p>
+              <>
+                <p className="text-sm text-muted">
+                  {hourly ? `No free ${formatMinutes(quantity * 60)} slots that day. Try a shorter booking or another date.` : "It isn't free for the rest of that day. Please choose another start date."}
+                </p>
+                {hourly && shownDay?.opens && shownDay.closes && (
+                  <WaitlistJoin spaceSlug={space.slug} date={date} opens={shownDay.opens} closes={shownDay.closes} seats={seats} durationMinutes={quantity * 60} signedIn={inDashboard} />
+                )}
+              </>
             ) : (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Start time">
                 {starts.map((start) => (
@@ -390,6 +396,9 @@ export function BookForm({
                   </button>
                 ))}
               </div>
+            )}
+            {hourly && starts.length > 0 && !loadingDay && shownDay?.opens && shownDay.closes && (
+              <WaitlistJoin key={date} compact spaceSlug={space.slug} date={date} opens={shownDay.opens} closes={shownDay.closes} seats={seats} durationMinutes={quantity * 60} signedIn={inDashboard} />
             )}
             {fieldError("start_time") && <p className="mt-3 text-[13px] text-danger">{fieldError("start_time")}</p>}
           </div>

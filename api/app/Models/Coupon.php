@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Money fields are in kobo.
  */
 #[Fillable([
-    'code', 'description', 'discount_type', 'discount_value', 'max_discount', 'min_spend', 'applies_to',
+    'user_id', 'code', 'description', 'discount_type', 'discount_value', 'max_discount', 'min_spend', 'applies_to',
     'max_uses', 'max_uses_per_customer', 'starts_at', 'expires_at', 'is_active', 'created_by',
 ])]
 class Coupon extends Model
@@ -98,6 +98,16 @@ class Coupon extends Model
     public function redemptions(): HasMany
     {
         return $this->hasMany(CouponRedemption::class);
+    }
+
+    /**
+     * The customer a personal code (e.g. a referral reward) belongs to. Null for codes anyone can use.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**

@@ -6,6 +6,7 @@ import { updatePassword, updateProfile } from "@/lib/actions/profile";
 import type { FormState, User } from "@/lib/types";
 import { Card, CardHeader } from "@/components/ui/card";
 import { SubmitButton, SwitchField, TextField } from "@/components/ui/form";
+import { PhoneVerification } from "./phone-verification";
 
 /** Toast the action's message whenever a new result arrives. */
 function useResultToast(state: FormState) {
@@ -19,7 +20,7 @@ function useResultToast(state: FormState) {
 }
 
 /** `whatsapp` shows the WhatsApp updates switch (customers only). */
-export function ProfileForm({ user, whatsapp = false }: { user: Pick<User, "name" | "email" | "phone" | "whatsapp_updates">; whatsapp?: boolean }) {
+export function ProfileForm({ user, whatsapp = false }: { user: Pick<User, "name" | "email" | "phone" | "whatsapp_updates" | "phone_verified" | "can_verify_phone">; whatsapp?: boolean }) {
   const [state, action] = useActionState<FormState, FormData>(updateProfile, {});
   useResultToast(state);
 
@@ -38,6 +39,7 @@ export function ProfileForm({ user, whatsapp = false }: { user: Pick<User, "name
             placeholder="+234 801 234 5678"
           />
         </div>
+        <PhoneVerification phone={user.phone} verified={user.phone_verified ?? false} available={user.can_verify_phone ?? false} />
         <TextField label="Email address" name="email_display" type="email" defaultValue={user.email} disabled hint="Contact support to change your email." />
         {whatsapp && (
           <div className="rounded-xl border border-border p-4">

@@ -13,6 +13,10 @@ export const RETRY_SOON = { stale: 30, revalidate: 60, expire: 300 };
 export const TOKEN_COOKIE = "reenite_token";
 /** A staff member's own token, kept aside while they are signed in as a customer. */
 export const STAFF_TOKEN_COOKIE = "reenite_staff_token";
+/** A team member's own token, kept aside while they use someone else's account. */
+export const MEMBER_TOKEN_COOKIE = "reenite_member_token";
+/** Between the password and the two-step code: proof the password was right, for 10 minutes. */
+export const TWO_FACTOR_COOKIE = "reenite_two_factor";
 
 export class ApiError extends Error {
   constructor(

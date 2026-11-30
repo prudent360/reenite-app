@@ -130,6 +130,9 @@ class CouponService
 
     private function assertUsable(Coupon $coupon, Invoice $invoice, User $customer, int $amount): void
     {
+        if ($coupon->user_id !== null && $coupon->user_id !== $customer->id) {
+            $this->fail('This code belongs to another account.');
+        }
         if (! $coupon->is_active || $coupon->expires_at?->isPast()) {
             $this->fail('This code has expired.');
         }

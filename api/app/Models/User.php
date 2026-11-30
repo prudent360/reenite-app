@@ -17,7 +17,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'phone', 'password', 'type', 'status'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -60,14 +60,20 @@ class User extends Authenticatable implements MustVerifyEmail
     protected string $guard_name = 'web';
 
     /**
-     * New accounts haven't agreed to WhatsApp updates. Set here so the value is present on a
-     * freshly created model too (strict mode refuses to read attributes that were never loaded).
+     * New accounts haven't agreed to WhatsApp updates or set up two-step sign-in. Set here so the
+     * values are present on a freshly created model too (strict mode refuses to read attributes that were never loaded).
      *
      * @var array<string, mixed>
      */
     protected $attributes = [
         'whatsapp_opt_in_at' => null,
         'must_change_password' => false,
+        'phone_verified_at' => null,
+        'two_factor_secret' => null,
+        'two_factor_recovery_codes' => null,
+        'two_factor_confirmed_at' => null,
+        'referral_code' => null,
+        'referred_by_id' => null,
     ];
 
     /**
@@ -84,7 +90,18 @@ class User extends Authenticatable implements MustVerifyEmail
             'last_login_at' => 'datetime',
             'must_change_password' => 'boolean',
             'password' => 'hashed',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Two-step sign-in is switched on (a first code from the authenticator app was confirmed).
+     */
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && filled($this->two_factor_secret);
     }
 
     /**

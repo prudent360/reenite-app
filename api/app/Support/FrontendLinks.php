@@ -144,6 +144,31 @@ class FrontendLinks
         return self::base().'/admin/appointments/'.$reference;
     }
 
+    public static function referrals(): string
+    {
+        return self::base().'/dashboard/refer';
+    }
+
+    public static function signUpWithReferral(string $code): string
+    {
+        return self::base().'/register?'.http_build_query(['ref' => $code]);
+    }
+
+    public static function waitlist(): string
+    {
+        return self::base().'/dashboard/workspace/waitlist';
+    }
+
+    public static function review(string $kind, string $reference): string
+    {
+        return self::base().'/dashboard/review?'.http_build_query([$kind => $reference]);
+    }
+
+    public static function teamInvite(string $token): string
+    {
+        return self::base().'/team-invite/'.$token;
+    }
+
     public static function register(string $email): string
     {
         return self::base().'/register?'.http_build_query(['email' => $email]);

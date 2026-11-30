@@ -114,3 +114,23 @@ export async function sendWhatsAppTest(to: string, event: string | null) {
     (data) => data.message,
   );
 }
+
+/* ---------- Security ---------- */
+
+export async function saveSecuritySettings(requireStaffTwoFactor: boolean) {
+  return run(() => api<{ message: string }>("/admin/settings/security", { method: "PUT", body: { require_staff_two_factor: requireStaffTwoFactor } }), (data) => data.message);
+}
+
+export async function resetStaffTwoFactor(userId: number) {
+  return run(() => api<{ message: string }>(`/admin/settings/security/staff/${userId}/two-factor`, { method: "DELETE" }), (data) => data.message);
+}
+
+/* ---------- System health ---------- */
+
+export async function retryFailedJobs() {
+  return run(() => api<{ message: string }>("/admin/settings/health/failed-jobs/retry", { method: "POST" }), (data) => data.message);
+}
+
+export async function clearFailedJobs() {
+  return run(() => api<{ message: string }>("/admin/settings/health/failed-jobs", { method: "DELETE" }), (data) => data.message);
+}

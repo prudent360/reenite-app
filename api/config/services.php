@@ -29,6 +29,10 @@ return [
         'url' => env('BULKSMS_URL', 'https://www.bulksmsnigeria.com/api/v2'),
         // direct-refund is the default route; corporate routes deliver to DND numbers but need approval from BulkSMS Nigeria.
         'gateway' => env('BULKSMS_GATEWAY', 'direct-refund'),
+        // Route for phone verification codes, e.g. "otp". Empty uses the main gateway.
+        'otp_gateway' => env('BULKSMS_OTP_GATEWAY'),
+        // Warn admins when the wallet drops below this many naira.
+        'low_balance' => (float) env('BULKSMS_LOW_BALANCE', 2000),
     ],
 
     'resend' => [

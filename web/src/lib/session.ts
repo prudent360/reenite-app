@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ApiError, STAFF_TOKEN_COOKIE, TOKEN_COOKIE, api } from "./api";
+import { ApiError, MEMBER_TOKEN_COOKIE, STAFF_TOKEN_COOKIE, TOKEN_COOKIE, api } from "./api";
 import type { User } from "./types";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
@@ -19,6 +19,17 @@ export async function setSessionToken(token: string) {
 
 export async function clearSessionToken() {
   (await cookies()).delete(TOKEN_COOKIE);
+}
+
+/** Keeps a team member's own token aside while they use someone else's account. */
+export async function setMemberTokenAside(token: string) {
+  (await cookies()).set(MEMBER_TOKEN_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: THIRTY_DAYS,
+  });
 }
 
 /** Keeps a staff member's own token aside while they are signed in as a customer. */
@@ -79,6 +90,9 @@ export async function requireStaff(permission?: string): Promise<User> {
   const user = await requireUser();
   if (user.type !== "staff") {
     redirect("/dashboard");
+  }
+  if (user.must_set_up_two_factor) {
+    redirect("/two-factor/setup");
   }
   if (permission && !can(user, permission)) {
     redirect("/admin?denied=1");

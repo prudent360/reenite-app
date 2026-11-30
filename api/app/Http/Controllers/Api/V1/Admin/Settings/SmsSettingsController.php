@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Settings;
 use App\Support\Sms;
 use App\Support\SmsException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -22,7 +23,7 @@ class SmsSettingsController extends Controller
 
     public function show(): JsonResponse
     {
-        return response()->json(['data' => $this->current()]);
+        return response()->json(['data' => $this->current() + ['balance' => $this->balance()]]);
     }
 
     /**
@@ -77,11 +78,32 @@ class SmsSettingsController extends Controller
     }
 
     /**
+     * The wallet balance, read live so it is current after a top-up. A failure is shown, not thrown.
+     *
+     * @return array{total: float|null, sms_wallet: float|null, low: bool, low_threshold: float, error: string|null}|null
+     */
+    private function balance(): ?array
+    {
+        $threshold = (float) config('services.bulksms.low_balance');
+        try {
+            $balance = $this->sms->balance();
+        } catch (SmsException $exception) {
+            return ['total' => null, 'sms_wallet' => null, 'low' => false, 'low_threshold' => $threshold, 'error' => $exception->getMessage()];
+        } catch (ConnectionException) {
+            return ['total' => null, 'sms_wallet' => null, 'low' => false, 'low_threshold' => $threshold, 'error' => "Couldn't reach BulkSMS Nigeria."];
+        }
+
+        return $balance === null ? null : $balance + ['low' => $balance['total'] < $threshold, 'low_threshold' => $threshold, 'error' => null];
+    }
+
+    /**
      * @return Collection<int, EmailTemplateKey>
      */
     private function smsEvents(): Collection
     {
-        return collect(EmailTemplateKey::cases())->filter(fn (EmailTemplateKey $key) => $key->smsText() !== null)->values();
+        return collect(EmailTemplateKey::cases())
+            ->filter(fn (EmailTemplateKey $key) => $key->smsText() !== null && $key !== EmailTemplateKey::CustomerMessage)
+            ->values();
     }
 
     /**
@@ -100,6 +122,7 @@ class SmsSettingsController extends Controller
             'events' => $this->smsEvents()->map(fn (EmailTemplateKey $key) => [
                 'key' => $key->value,
                 'name' => $key->name(),
+                'group' => $key->group(),
                 'description' => $key->description(),
                 'enabled' => in_array($key->value, $enabled, true),
                 'text' => $key->smsText(),

@@ -43,7 +43,7 @@ abstract class TemplatedNotification extends Notification
     {
         return array_values(array_filter([
             // Saved first, so a mail, WhatsApp or SMS failure never loses the in-app copy.
-            $notifiable instanceof User && $this->template()->showsInApp() ? 'database' : null,
+            $notifiable instanceof User && $notifiable->exists && $this->template()->showsInApp() ? 'database' : null,
             EmailTemplate::for($this->template())->is_enabled ? 'mail' : null,
             app(WhatsApp::class)->shouldSend($this->template(), $notifiable) ? WhatsAppChannel::class : null,
             app(Sms::class)->shouldSend($this->template(), $notifiable) ? SmsChannel::class : null,

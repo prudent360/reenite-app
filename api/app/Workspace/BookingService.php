@@ -54,6 +54,7 @@ class BookingService
         private PaymentService $payments,
         private Settings $settings,
         private SeatPlanner $seatPlanner,
+        private Waitlist $waitlist,
     ) {}
 
     /**
@@ -412,6 +413,7 @@ class BookingService
             'refund_amount' => $refund > 0 ? Money::format($refund) : 'No refund',
             'reason' => $reason,
         ]));
+        $this->waitlist->bookingReleased($booking);
 
         return $booking;
     }
@@ -495,6 +497,7 @@ class BookingService
                     if ($booking->invoice && $booking->invoice->status === InvoiceStatus::Unpaid && $booking->invoice->amount_paid === 0) {
                         $booking->invoice->update(['status' => InvoiceStatus::Void, 'voided_at' => now()]);
                     }
+                    $this->waitlist->bookingReleased($booking);
                     $expired++;
                 }
             });
@@ -597,6 +600,8 @@ class BookingService
 
         $booking->update(['status' => BookingStatus::Completed, 'ended_early_at' => now(), 'ended_by' => $staff->id]);
         $this->sendEndedNotice($booking->load(['user', 'space.location']));
+        // The rest of the session is free now; someone may be waiting for it.
+        $this->waitlist->bookingReleased($booking, now());
 
         return $booking;
     }

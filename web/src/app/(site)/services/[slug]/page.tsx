@@ -1,3 +1,4 @@
+import { PublicReviewsSection } from "@/components/growth/public-reviews";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -137,6 +138,8 @@ async function ServiceContent({ slug }: { slug: string }) {
             </ul>
           </section>
         )}
+
+        <PublicReviewsSection kind="service" slug={slug} />
 
         <section className="mt-16 flex flex-col gap-6 rounded-md border border-border bg-surface-muted p-8 sm:p-10 md:flex-row md:items-center md:justify-between">
           <div>

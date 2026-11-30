@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\Admin\Finance\SummaryController as FinanceSummar
 use App\Http\Controllers\Api\V1\Admin\LegalDocumentController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ReportController;
+use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\RolePermissionController;
 use App\Http\Controllers\Api\V1\Admin\ServiceBuilderController;
 use App\Http\Controllers\Api\V1\Admin\ServiceCategoryController;
@@ -27,8 +28,11 @@ use App\Http\Controllers\Api\V1\Admin\Settings\BankAccountController;
 use App\Http\Controllers\Api\V1\Admin\Settings\EmailTemplateController;
 use App\Http\Controllers\Api\V1\Admin\Settings\MailSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\PaymentSettingsController;
+use App\Http\Controllers\Api\V1\Admin\Settings\ReferralSettingsController;
+use App\Http\Controllers\Api\V1\Admin\Settings\SecuritySettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\SignatoryController;
 use App\Http\Controllers\Api\V1\Admin\Settings\SmsSettingsController;
+use App\Http\Controllers\Api\V1\Admin\Settings\SystemHealthController;
 use App\Http\Controllers\Api\V1\Admin\Settings\WhatsAppSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\WorkspaceSettingsController;
 use App\Http\Controllers\Api\V1\Admin\StaffController;
@@ -63,8 +67,13 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\ReferralController;
+use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\SelfCheckInController;
+use App\Http\Controllers\Api\V1\TeamController;
+use App\Http\Controllers\Api\V1\TwoFactorController;
 use App\Http\Controllers\Api\V1\UploadGrantController;
+use App\Http\Controllers\Api\V1\WaitlistController;
 use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -108,6 +117,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::get('check-in/{token}', [SelfCheckInController::class, 'show'])->middleware('throttle:30,1')->name('self-check-in.show');
     Route::post('check-in/{token}', [SelfCheckInController::class, 'store'])->middleware('throttle:10,1')->name('self-check-in.store');
 
+    Route::get('referrals/{code}', [ReferralController::class, 'lookup'])->middleware('throttle:30,1')->where('code', '[A-Za-z0-9]{4,16}')->name('referrals.lookup');
+    Route::get('team-invitations/{token}', [TeamController::class, 'showInvitation'])->middleware('throttle:30,1')->name('team-invitations.show');
+
     Route::post('upload-grants', [UploadGrantController::class, 'store'])->middleware('throttle:30,1')->name('upload-grants.store');
 
     // Gateway notifications: authenticated by signature, not by session.
@@ -117,6 +129,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::middleware('throttle:auth')->group(function () {
             Route::post('register', [AuthController::class, 'register'])->name('register');
             Route::post('login', [AuthController::class, 'login'])->name('login');
+            Route::post('two-factor-challenge', [AuthController::class, 'twoFactorChallenge'])->name('two-factor-challenge');
             Route::post('forgot-password', [PasswordResetController::class, 'sendLink'])->name('password.email');
             Route::post('reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
         });
@@ -129,6 +142,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::get('me', [AuthController::class, 'me'])->name('me');
             Route::post('logout', [AuthController::class, 'logout'])->name('logout');
             Route::delete('impersonation', [AuthController::class, 'stopImpersonating'])->name('impersonation.destroy');
+            Route::delete('team-access', [TeamController::class, 'endAccess'])->name('team-access.destroy');
             Route::post('email/resend', [EmailVerificationController::class, 'resend'])
                 ->middleware('throttle:3,1')
                 ->name('verification.send');
@@ -138,6 +152,32 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+        Route::post('profile/phone/code', [ProfileController::class, 'sendPhoneCode'])->middleware('throttle:5,10')->name('profile.phone.code');
+        Route::get('referrals', [ReferralController::class, 'show'])->name('referrals.show');
+
+        Route::get('reviews/prompts', [ReviewController::class, 'prompts'])->name('reviews.prompts');
+        Route::post('reviews', [ReviewController::class, 'store'])->middleware('throttle:20,1')->name('reviews.store');
+
+        Route::get('waitlist', [WaitlistController::class, 'index'])->name('waitlist.index');
+        Route::post('waitlist', [WaitlistController::class, 'store'])->middleware('throttle:20,1')->name('waitlist.store');
+        Route::delete('waitlist/{entry}', [WaitlistController::class, 'destroy'])->name('waitlist.destroy');
+
+        Route::prefix('team')->name('team.')->group(function () {
+            Route::get('/', [TeamController::class, 'index'])->name('index');
+            Route::post('/', [TeamController::class, 'invite'])->middleware('throttle:10,1')->name('invite');
+            Route::put('{member}', [TeamController::class, 'update'])->name('update');
+            Route::delete('{member}', [TeamController::class, 'destroy'])->name('destroy');
+            Route::get('shared', [TeamController::class, 'shared'])->name('shared.index');
+            Route::post('shared/{member}/open', [TeamController::class, 'open'])->middleware('throttle:20,1')->name('shared.open');
+            Route::delete('shared/{member}', [TeamController::class, 'leave'])->name('shared.leave');
+            Route::post('invitations/{token}/accept', [TeamController::class, 'acceptInvitation'])->middleware('throttle:10,1')->name('invitations.accept');
+        });
+
+        Route::post('profile/two-factor', [TwoFactorController::class, 'start'])->middleware('throttle:10,1')->name('profile.two-factor.start');
+        Route::post('profile/two-factor/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:10,1')->name('profile.two-factor.confirm');
+        Route::post('profile/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->middleware('throttle:5,1')->name('profile.two-factor.recovery-codes');
+        Route::delete('profile/two-factor', [TwoFactorController::class, 'destroy'])->middleware('throttle:5,1')->name('profile.two-factor.destroy');
+        Route::post('profile/phone/verify', [ProfileController::class, 'verifyPhone'])->middleware('throttle:10,1')->name('profile.phone.verify');
         Route::put('profile/temporary-password', [ProfileController::class, 'replaceTemporaryPassword'])->name('profile.temporary-password');
 
         Route::prefix('notifications')->name('notifications.')->group(function () {
@@ -214,9 +254,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::delete('cards/{card}', [PaymentMethodController::class, 'destroy'])->name('cards.destroy');
         });
 
-        Route::prefix('admin')->name('admin.')->middleware(['staff', 'audit'])->group(function () {
+        Route::prefix('admin')->name('admin.')->middleware(['staff', 'two_factor', 'audit'])->group(function () {
             Route::get('dashboard', [DashboardController::class, 'summary'])->name('dashboard');
             Route::get('activity', [ActivityLogController::class, 'index'])->middleware('permission:audit.view')->name('activity.index');
+            Route::get('reviews', [AdminReviewController::class, 'index'])->middleware('permission:content.manage')->name('reviews.index');
+            Route::put('reviews/{review}', [AdminReviewController::class, 'update'])->middleware('permission:content.manage')->name('reviews.update');
             Route::get('meta/staff-roles', [MetaController::class, 'staffRoles'])->name('meta.staff-roles');
 
             Route::middleware('permission:customers.view')->group(function () {
@@ -427,6 +469,17 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::get('sms', [SmsSettingsController::class, 'show'])->name('sms.show');
                 Route::put('sms', [SmsSettingsController::class, 'update'])->name('sms.update');
                 Route::post('sms/test', [SmsSettingsController::class, 'test'])->middleware('throttle:5,1')->name('sms.test');
+
+                Route::get('referrals', [ReferralSettingsController::class, 'show'])->name('referrals.show');
+                Route::put('referrals', [ReferralSettingsController::class, 'update'])->name('referrals.update');
+
+                Route::get('security', [SecuritySettingsController::class, 'show'])->name('security.show');
+                Route::put('security', [SecuritySettingsController::class, 'update'])->name('security.update');
+                Route::delete('security/staff/{user}/two-factor', [SecuritySettingsController::class, 'resetTwoFactor'])->name('security.staff.two-factor.destroy');
+
+                Route::get('health', [SystemHealthController::class, 'show'])->name('health.show');
+                Route::post('health/failed-jobs/retry', [SystemHealthController::class, 'retryFailed'])->middleware('throttle:5,1')->name('health.failed-jobs.retry');
+                Route::delete('health/failed-jobs', [SystemHealthController::class, 'forgetFailed'])->name('health.failed-jobs.destroy');
 
                 Route::get('email-templates', [EmailTemplateController::class, 'index'])->name('email-templates.index');
                 Route::put('email-templates/{key}', [EmailTemplateController::class, 'update'])->name('email-templates.update');

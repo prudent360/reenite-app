@@ -10,6 +10,7 @@ use App\Http\Resources\SpaceResource;
 use App\Models\Location;
 use App\Models\MembershipPlan;
 use App\Models\PassPlan;
+use App\Models\Review;
 use App\Models\Space;
 use App\Models\SpaceRate;
 use App\Workspace\Availability;
@@ -46,7 +47,7 @@ class WorkspaceController extends Controller
             ->with(['location', 'type', 'cancellationPolicy', 'rates' => fn ($rates) => $rates->where('is_active', true), 'addons' => fn ($addons) => $addons->where('is_active', true)])
             ->firstOrFail();
 
-        return new SpaceResource($space);
+        return (new SpaceResource($space))->additional(['reviews' => ['summary' => Review::summaryFor($space), 'latest' => Review::latestFor($space)]]);
     }
 
     /**

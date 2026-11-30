@@ -18,6 +18,7 @@ import {
   Wallet,
   Ticket,
   FileSignature,
+  Star,
 } from "lucide-react";
 import { OrderStatusBadge, ProgressBar } from "@/components/orders/order-parts";
 import { HeroBanner, Panel, StatTile, StatTilesSkeleton } from "@/components/app/dashboard-widgets";
@@ -30,7 +31,7 @@ import { requireCustomer } from "@/lib/session";
 import { formatWhen } from "@/lib/booking-format";
 import { HealthBadge, HealthIssues, HealthRing } from "@/components/businesses/health";
 import { BookingCountdownChip } from "@/components/booking/booking-tracker";
-import type { Agreement, Booking, Business, Invoice, Order, Paginated, User, VaultFile } from "@/lib/types";
+import type { Agreement, Booking, Business, Invoice, Order, Paginated, ReviewPrompt, User, VaultFile } from "@/lib/types";
 import { cn, firstName, formatNaira } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -73,14 +74,17 @@ const viewLink = (href: string, label: string) => (
 
 async function Overview({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
   const [user, params] = await Promise.all([requireCustomer(), searchParams]);
-  const [{ data: invoices }, { data: orders }, { data: documents }, { data: bookings }, { data: agreements }, { data: businesses }] = await Promise.all([
+  const [{ data: invoices }, { data: orders }, { data: documents }, { data: bookings }, { data: agreements }, { data: businesses }, { data: prompts }] = await Promise.all([
     api<Paginated<Invoice>>("/billing/invoices"),
     api<Paginated<Order>>("/orders"),
     api<{ data: VaultFile[] }>("/documents"),
     api<Paginated<Booking>>("/my-bookings"),
     api<{ data: Agreement[] }>("/agreements"),
     api<{ data: Business[] }>("/businesses"),
+    // Not essential to the page, so a failure just leaves the review prompt out.
+    api<{ data: ReviewPrompt[] }>("/reviews/prompts").catch(() => ({ data: [] as ReviewPrompt[] })),
   ]);
+  const unrated = prompts.filter((prompt) => !prompt.review);
   const toSign = agreements.filter((agreement) => !agreement.signed_at && agreement.is_open);
   // My bookings come back upcoming first, soonest first.
   const upcoming = bookings.filter((booking) => ["held", "pending_approval", "confirmed", "checked_in"].includes(booking.status));
@@ -95,7 +99,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/dashboard"
 
   return (
     <div className="space-y-6 lg:space-y-8">
-      {(params.welcome || !user.email_verified || unpaid.length > 0 || toSign.length > 0) && (
+      {(params.welcome || !user.email_verified || unpaid.length > 0 || toSign.length > 0 || unrated.length > 0) && (
         <div className="space-y-3">
           {toSign.length > 0 && (
             <Alert
@@ -123,6 +127,20 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/dashboard"
               }
             >
               Pay online or by bank transfer from your Billing page.
+            </Alert>
+          )}
+          {unrated.length > 0 && (
+            <Alert
+              tone="info"
+              icon={Star}
+              title={unrated.length === 1 ? `How was ${unrated[0]!.title}?` : `How did it go? ${unrated.length} recent visits and orders to rate`}
+              action={
+                <ButtonLink href={`/dashboard/review?${unrated[0]!.kind}=${encodeURIComponent(unrated[0]!.reference)}`} size="sm" variant="outline" className="sm:ml-auto">
+                  Rate it
+                </ButtonLink>
+              }
+            >
+              A quick star rating helps us improve and helps others choose.
             </Alert>
           )}
           {params.welcome && (

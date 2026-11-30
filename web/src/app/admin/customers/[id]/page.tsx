@@ -111,6 +111,7 @@ async function CustomerDetail({ id }: { id: string }) {
             ) : (
               <span className="text-muted">Not given</span>
             )}
+            {customer.phone && <span className={customer.phone_verified ? "block text-xs text-success" : "block text-xs text-muted"}>{customer.phone_verified ? "Verified by SMS" : "Not verified"}</span>}
             {customer.whatsapp_updates && <span className="block text-xs text-muted">Gets WhatsApp updates</span>}
           </Detail>
           <Detail label="Joined">{formatDate(customer.created_at)}</Detail>

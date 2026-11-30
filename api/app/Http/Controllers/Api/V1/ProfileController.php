@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Notifications\PasswordChangedNotification;
+use App\Support\PhoneVerification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -34,6 +35,24 @@ class ProfileController extends Controller
         $user->fill(collect($validated)->except('whatsapp_updates')->all())->save();
 
         return new UserResource($user);
+    }
+
+    /**
+     * Texts a six-digit code to the phone number on the account.
+     */
+    public function sendPhoneCode(Request $request, PhoneVerification $verification): JsonResponse
+    {
+        $wait = $verification->send($request->user());
+
+        return response()->json(['message' => 'We sent a code to '.$request->user()->phone.'.', 'resend_in' => $wait]);
+    }
+
+    public function verifyPhone(Request $request, PhoneVerification $verification): JsonResponse
+    {
+        $validated = $request->validate(['code' => ['required', 'string', 'digits:6']], ['code.digits' => 'Enter the 6-digit code from the text.']);
+        $verification->verify($request->user(), $validated['code']);
+
+        return response()->json(['message' => 'Your phone number is verified.', 'user' => new UserResource($request->user())]);
     }
 
     public function updatePassword(Request $request): JsonResponse

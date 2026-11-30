@@ -22,7 +22,8 @@ class CouponController extends Controller
     {
         $request->validate(['search' => ['nullable', 'string', 'max:100']]);
 
-        $coupons = $this->withUsage(Coupon::query())
+        // Personal codes (referral welcomes and rewards) are listed on the Referrals settings page instead.
+        $coupons = $this->withUsage(Coupon::query()->whereNull('user_id'))
             ->with('creator')
             ->when($request->string('search')->trim()->toString(), fn (Builder $query, string $search) => $query->where(
                 fn (Builder $query) => $query->where('code', 'like', '%'.strtoupper($search).'%')->orWhere('description', 'like', "%{$search}%"),

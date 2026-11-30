@@ -5,6 +5,7 @@ use App\Compliance\ComplianceCalendar;
 use App\Consultations\ConsultationService;
 use App\Models\ActivityLog;
 use App\Payments\PaymentReminders;
+use App\Support\SystemHealth;
 use App\Workspace\BookingService;
 use App\Workspace\PlanService;
 use App\Workspace\RenewalService;
@@ -66,6 +67,9 @@ Artisan::command('billing:remind', function (PaymentReminders $reminders) {
     $result = $reminders->run();
     $this->info("{$result['invoices']} invoice reminders and {$result['nudges']} checkout nudges sent.");
 })->purpose('Remind customers about unpaid invoices and unfinished checkouts');
+
+// Heartbeat for Admin > Settings > System health: shows when the cron job has stopped.
+Schedule::call(fn () => SystemHealth::beat())->everyMinute()->name('health:heartbeat')->onOneServer();
 
 Schedule::command('bookings:expire-holds')->everyMinute()->withoutOverlapping()->onOneServer();
 // Sessions: end them on time and warn customers shortly before, so both run often.
