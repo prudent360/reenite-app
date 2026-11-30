@@ -89,6 +89,19 @@ export async function sendTemplateTest(key: string) {
   return run(() => api<{ message: string }>(`/admin/settings/email-templates/${key}/test`, { method: "POST" }), (data) => data.message);
 }
 
+/* ---------- SMS (BulkSMS Nigeria) ---------- */
+
+export async function saveSmsSettings(input: { enabled: boolean; api_token: string | null; sender_id: string | null; events: string[] }) {
+  return run(() => api<{ message: string }>("/admin/settings/sms", { method: "PUT", body: input }), (data) => data.message);
+}
+
+export async function sendSmsTest(to: string) {
+  return run(
+    () => api<{ message: string }>("/admin/settings/sms/test", { method: "POST", body: { to } }),
+    (data) => data.message,
+  );
+}
+
 /* ---------- WhatsApp ---------- */
 
 export async function saveWhatsAppSettings(input: { enabled: boolean; phone_number_id: string | null; access_token: string | null; language: string; templates: Record<string, string> }) {

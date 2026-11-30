@@ -246,6 +246,34 @@ enum EmailTemplateKey: string
         };
     }
 
+    /**
+     * Events that can also go out by SMS, with the text message to send. Uses the same {{placeholders}}
+     * as the email. Kept short and to plain characters, as each 160 characters is billed as a page.
+     * Null means the event is never sent by SMS.
+     */
+    public function smsText(): ?string
+    {
+        return match ($this) {
+            self::BookingAwaitingPayment => '{{app_name}}: Hi {{first_name}}, we are holding {{space_name}} for you on {{booking_date}}, {{booking_time}}. Pay by {{hold_expires}} to confirm. Ref {{booking_reference}}',
+            self::BookingPendingApproval => '{{app_name}}: Hi {{first_name}}, we received your request for {{space_name}} on {{booking_date}}, {{booking_time}}. We will confirm it shortly. Ref {{booking_reference}}',
+            self::BookingConfirmed => '{{app_name}}: Hi {{first_name}}, your booking for {{space_name}} on {{booking_date}}, {{booking_time}} is confirmed. Check-in code: {{check_in_code}}',
+            self::BookingReminder => '{{app_name}}: Reminder, {{first_name}}. {{space_name}} at {{location_name}} tomorrow, {{booking_time}}. Check-in code: {{check_in_code}}',
+            self::BookingEnded => '{{app_name}}: Thanks for coming in, {{first_name}}. Your {{space_name}} session has ended. We hope to see you again soon.',
+            self::BookingCancelled => '{{app_name}}: Hi {{first_name}}, your booking {{booking_reference}} for {{space_name}} on {{booking_date}} has been cancelled. Refund: {{refund_amount}}',
+            default => null,
+        };
+    }
+
+    /**
+     * SMS events switched on until an admin chooses otherwise.
+     *
+     * @return list<self>
+     */
+    public static function defaultSmsEvents(): array
+    {
+        return [self::BookingConfirmed, self::BookingEnded, self::BookingCancelled];
+    }
+
     public function isEssential(): bool
     {
         return in_array($this, [self::EmailVerification, self::PasswordReset, self::StaffInvite], true);

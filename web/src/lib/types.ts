@@ -948,6 +948,15 @@ export type WhatsAppSettings = {
   events: { key: string; name: string; group: string; template: string | null; parameters: { key: string; label: string }[] }[];
 };
 
+export type SmsSettings = {
+  enabled: boolean;
+  api_token_set: boolean;
+  sender_id: string | null;
+  configured: boolean;
+  customers_with_phone: number;
+  events: { key: string; name: string; description: string; enabled: boolean; text: string }[];
+};
+
 /* ---------- Appointments (staff book clients) ---------- */
 
 export type AppointmentStatus = "scheduled" | "attended" | "no_show" | "cancelled";

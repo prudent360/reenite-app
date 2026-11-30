@@ -5,8 +5,10 @@ namespace App\Notifications;
 use App\Enums\EmailTemplateKey;
 use App\Models\EmailTemplate;
 use App\Models\User;
+use App\Notifications\Channels\SmsChannel;
 use App\Notifications\Channels\WhatsAppChannel;
 use App\Support\FrontendLinks;
+use App\Support\Sms;
 use App\Support\WhatsApp;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,7 +17,8 @@ use Illuminate\Support\Str;
 /**
  * An email whose wording comes from an admin-editable template.
  * If the template is switched off, the email isn't sent.
- * Customers who opted in also get it on WhatsApp, when an approved template is set up for the event.
+ * Customers who opted in also get it on WhatsApp, when an approved template is set up for the event,
+ * and by SMS when the event is switched on in the SMS settings.
  */
 abstract class TemplatedNotification extends Notification
 {
@@ -39,10 +42,11 @@ abstract class TemplatedNotification extends Notification
     public function via(object $notifiable): array
     {
         return array_values(array_filter([
-            // Saved first, so a mail or WhatsApp failure never loses the in-app copy.
+            // Saved first, so a mail, WhatsApp or SMS failure never loses the in-app copy.
             $notifiable instanceof User && $this->template()->showsInApp() ? 'database' : null,
             EmailTemplate::for($this->template())->is_enabled ? 'mail' : null,
             app(WhatsApp::class)->shouldSend($this->template(), $notifiable) ? WhatsAppChannel::class : null,
+            app(Sms::class)->shouldSend($this->template(), $notifiable) ? SmsChannel::class : null,
         ]));
     }
 
@@ -56,6 +60,14 @@ abstract class TemplatedNotification extends Notification
         $values = $this->variables($notifiable) + self::nameVariables($notifiable->name) + ['app_name' => (string) config('app.name')];
 
         return array_map(fn (string $placeholder) => (string) ($values[$placeholder] ?? ''), $this->template()->whatsappParameters() ?? []);
+    }
+
+    /**
+     * The event's SMS text with this notification's values filled in.
+     */
+    public function toSms(User $notifiable): string
+    {
+        return Sms::render($this->template(), $this->variables($notifiable) + self::nameVariables($notifiable->name) + ['app_name' => (string) config('app.name')]);
     }
 
     public function toMail(User $notifiable): MailMessage

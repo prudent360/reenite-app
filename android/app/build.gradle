@@ -57,7 +57,7 @@ android {
         applicationId "com.reenite.app"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 2026112801
+        versionCode 5
         versionName "2.0.1"
 
         // The name for the application

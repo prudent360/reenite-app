@@ -7,6 +7,7 @@ import {
   RefreshCw,
   CalendarRange,
   MessageCircle,
+  MessageSquareText,
   CalendarCog,
   ChartColumn,
   Armchair,
@@ -105,7 +106,8 @@ export const settingsLinks: NavLink[] = [
   { href: "/admin/settings/bank-transfer", label: "Bank transfer", icon: Landmark, permission: "settings.manage", keywords: "account number transfer" },
   { href: "/admin/settings/email", label: "Email delivery", icon: Mail, permission: "settings.manage", keywords: "smtp resend mailgun sender" },
   { href: "/admin/settings/email-templates", label: "Email templates", icon: MailOpen, permission: "settings.manage", keywords: "wording notifications messages" },
-  { href: "/admin/settings/whatsapp", label: "WhatsApp", icon: MessageCircle, permission: "settings.manage", keywords: "whatsapp cloud api meta templates notifications sms" },
+  { href: "/admin/settings/whatsapp", label: "WhatsApp", icon: MessageCircle, permission: "settings.manage", keywords: "whatsapp cloud api meta templates notifications" },
+  { href: "/admin/settings/sms", label: "SMS", icon: MessageSquareText, permission: "settings.manage", keywords: "sms text bulksms nigeria sender id notifications" },
   { href: "/admin/settings/booking", label: "Space booking", icon: CalendarCog, permission: "settings.manage", keywords: "book.reenite.com booking site pause switch online booking" },
   { href: "/admin/settings/signatory", label: "Signatory", icon: PenLine, permission: "settings.manage", keywords: "founder signature legal documents sign" },
 ];

@@ -24,6 +24,13 @@ return [
         'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v23.0'),
     ],
 
+    // BulkSMS Nigeria. API token, sender ID and events are entered in Admin > Settings > SMS.
+    'bulksms' => [
+        'url' => env('BULKSMS_URL', 'https://www.bulksmsnigeria.com/api/v2'),
+        // direct-refund is the default route; corporate routes deliver to DND numbers but need approval from BulkSMS Nigeria.
+        'gateway' => env('BULKSMS_GATEWAY', 'direct-refund'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

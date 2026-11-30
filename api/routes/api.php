@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\Admin\Settings\EmailTemplateController;
 use App\Http\Controllers\Api\V1\Admin\Settings\MailSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\PaymentSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\SignatoryController;
+use App\Http\Controllers\Api\V1\Admin\Settings\SmsSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\WhatsAppSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\WorkspaceSettingsController;
 use App\Http\Controllers\Api\V1\Admin\StaffController;
@@ -422,6 +423,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::get('whatsapp', [WhatsAppSettingsController::class, 'show'])->name('whatsapp.show');
                 Route::put('whatsapp', [WhatsAppSettingsController::class, 'update'])->name('whatsapp.update');
                 Route::post('whatsapp/test', [WhatsAppSettingsController::class, 'test'])->middleware('throttle:5,1')->name('whatsapp.test');
+
+                Route::get('sms', [SmsSettingsController::class, 'show'])->name('sms.show');
+                Route::put('sms', [SmsSettingsController::class, 'update'])->name('sms.update');
+                Route::post('sms/test', [SmsSettingsController::class, 'test'])->middleware('throttle:5,1')->name('sms.test');
 
                 Route::get('email-templates', [EmailTemplateController::class, 'index'])->name('email-templates.index');
                 Route::put('email-templates/{key}', [EmailTemplateController::class, 'update'])->name('email-templates.update');
