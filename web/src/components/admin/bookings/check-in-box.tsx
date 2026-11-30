@@ -1,22 +1,24 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertCircle, CircleCheck, ScanLine } from "lucide-react";
+import { AlertCircle, Camera, CircleCheck, ScanLine } from "lucide-react";
 import { Alert, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/ui/loader";
 import { checkInByCode } from "@/lib/actions/bookings";
+import { CheckInScanner } from "@/components/admin/bookings/check-in-scanner";
 import { cn } from "@/lib/utils";
 
 /**
- * Front desk: type the code from the customer's confirmation, or scan the QR code on their pass
- * with a phone camera. The QR code opens this page with `?checkin=CODE`, which arrives here as
+ * Front desk: type the code from the customer's confirmation, scan their pass with the in-app
+ * scanner (this device's camera), or scan it with a phone camera. The QR code opens this page with `?checkin=CODE`, which arrives here as
  * `initialCode`. Staff still tap "Check in", so opening the link alone never checks anyone in.
  */
 export function CheckInBox({ initialCode = "" }: { initialCode?: string }) {
   const [code, setCode] = useState(initialCode.toUpperCase().slice(0, 12));
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [scanning, setScanning] = useState(false);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -52,7 +54,11 @@ export function CheckInBox({ initialCode = "" }: { initialCode?: string }) {
         <Button type="submit" size="lg" disabled={pending || !code.trim()}>
           {pending ? <DotLoader className="text-current" label="Checking in" /> : "Check in"}
         </Button>
+        <Button type="button" variant="outline" size="lg" onClick={() => setScanning(true)}>
+          <Camera className="size-4" /> Scan pass
+        </Button>
       </form>
+      {scanning && <CheckInScanner onClose={() => setScanning(false)} />}
       {result && (
         <Alert tone={result.ok ? "success" : "danger"} icon={result.ok ? CircleCheck : AlertCircle} className="mt-4">
           {result.message}
