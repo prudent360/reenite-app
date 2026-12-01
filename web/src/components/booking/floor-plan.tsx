@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 type Seat = SeatMap["seats"][number];
 export type SeatState = "available" | "selected" | "booked" | "reserved" | "unused";
 type Facing = "left" | "right";
+type ChairKind = "armchair" | "office" | "tub";
 
 /** The workspace's 22 seats, as on the printed seating plan. */
 const ZONE_A = ["A08", "A07", "A06", "A05", "A04", "A03", "A02", "A01"];
@@ -19,12 +20,13 @@ const ZONE_B_TABLES: [string, string, string][] = [
 const ZONE_C = ["C01", "C02", "C03", "C04", "C05", "C06"];
 const PLAN_LABELS = [...ZONE_A, ...ZONE_B_TABLES.flatMap(([, left, right]) => [left, right]), ...ZONE_C];
 
-const STATE_STYLES: Record<SeatState, { back: string; seat: string; text: string; label: string }> = {
-  available: { back: "fill-[#24456b]", seat: "fill-[#2f5480]", text: "fill-white", label: "free" },
-  selected: { back: "fill-[#3f8a58]", seat: "fill-[#4f9e68]", text: "fill-white", label: "your choice" },
-  booked: { back: "fill-[#b9b9b9]", seat: "fill-[#cbcbcb]", text: "fill-[#6b6b6b]", label: "booked" },
-  reserved: { back: "fill-[#cf9443]", seat: "fill-[#e2a853]", text: "fill-white", label: "reserved, may free up" },
-  unused: { back: "fill-[#e3e3e3]", seat: "fill-[#ededed]", text: "fill-[#9a9a9a]", label: "not in use" },
+/** Colours for each state: the chair's frame, its cushion, and the seat name written on it. */
+const PALETTE: Record<SeatState, { frame: string; cushion: string; text: string; label: string }> = {
+  available: { frame: "#1f3c5f", cushion: "#2c5282", text: "#ffffff", label: "free" },
+  selected: { frame: "#2f7446", cushion: "#4a9a62", text: "#ffffff", label: "your choice" },
+  booked: { frame: "#a9a9a9", cushion: "#c9c9c9", text: "#6b6b6b", label: "booked" },
+  reserved: { frame: "#c2853a", cushion: "#e2a853", text: "#ffffff", label: "reserved, may free up" },
+  unused: { frame: "#dcdcdc", cushion: "#ebebeb", text: "#a3a3a3", label: "not in use" },
 };
 
 /** True when the space's seats are named like the seating plan (A01 to C06), so it can be drawn as the room. */
@@ -40,17 +42,47 @@ export function seatState(seat: Seat | undefined, picked: boolean): SeatState {
   return seat.status === "booked" ? "booked" : "reserved";
 }
 
-/** A chair seen from above: the backrest on one side and the seat facing the other, like the legend. */
-function ChairGlyph({ state, label, facing = "right", className }: { state: SeatState; label?: string; facing?: Facing; className?: string }) {
-  const style = STATE_STYLES[state];
+/**
+ * A chair seen from above, facing right (mirrored to face left). Three kinds, as in the plan:
+ * blue armchairs, office chairs on wheels at the wall desk, and round tub chairs at the C Table.
+ */
+function Chair({ kind, state, label, facing = "right", className }: { kind: ChairKind; state: SeatState; label?: string; facing?: Facing; className?: string }) {
+  const { frame, cushion, text } = PALETTE[state];
+  const mirror = facing === "left" ? "translate(80 0) scale(-1 1)" : undefined;
+  // The name sits on the cushion, which is off-centre (away from the backrest).
+  const textX = facing === "left" ? 36 : 44;
+
   return (
-    <svg viewBox="0 0 64 48" className={className} aria-hidden>
-      <g transform={facing === "left" ? "translate(64 0) scale(-1 1)" : undefined}>
-        <rect x="2" y="2" width="12" height="44" rx="6" className={style.back} />
-        <rect x="10" y="4" width="50" height="40" rx="11" className={style.seat} />
+    <svg viewBox="0 0 80 64" className={className} aria-hidden>
+      <g transform={mirror}>
+        {kind === "armchair" && (
+          <>
+            <rect x="4" y="6" width="18" height="52" rx="8" fill={frame} />
+            <rect x="12" y="2" width="56" height="14" rx="7" fill={frame} />
+            <rect x="12" y="48" width="56" height="14" rx="7" fill={frame} />
+            <rect x="16" y="12" width="52" height="40" rx="10" fill={cushion} />
+          </>
+        )}
+        {kind === "office" && (
+          <>
+            <rect x="26" y="0" width="22" height="6" rx="3" fill={frame} />
+            <rect x="26" y="58" width="22" height="6" rx="3" fill={frame} />
+            <rect x="4" y="8" width="16" height="48" rx="8" fill={frame} />
+            <rect x="22" y="5" width="30" height="9" rx="4.5" fill={frame} />
+            <rect x="22" y="50" width="30" height="9" rx="4.5" fill={frame} />
+            <rect x="16" y="11" width="48" height="42" rx="12" fill={cushion} />
+            <rect x="62" y="22" width="8" height="20" rx="4" fill={frame} />
+          </>
+        )}
+        {kind === "tub" && (
+          <>
+            <path d="M44 2 C18 2 2 16 2 32 C2 48 18 62 44 62 L44 50 C26 50 16 42 16 32 C16 22 26 14 44 14 Z" fill={frame} />
+            <rect x="16" y="12" width="52" height="40" rx="14" fill={cushion} />
+          </>
+        )}
       </g>
       {label && (
-        <text x={facing === "left" ? 28 : 36} y="29.5" textAnchor="middle" className={cn("font-sans text-[15px] font-bold", style.text)}>
+        <text x={textX} y="37" textAnchor="middle" fill={text} className="font-sans text-[17px] font-bold">
           {label}
         </text>
       )}
@@ -58,7 +90,23 @@ function ChairGlyph({ state, label, facing = "right", className }: { state: Seat
   );
 }
 
-function SeatButton({ label, seat, picked, onToggle, facing }: { label: string; seat?: Seat; picked: boolean; onToggle: (id: number) => void; facing: Facing }) {
+function SeatButton({
+  label,
+  seat,
+  picked,
+  onToggle,
+  facing,
+  kind,
+  showLabel = true,
+}: {
+  label: string;
+  seat?: Seat;
+  picked: boolean;
+  onToggle: (id: number) => void;
+  facing: Facing;
+  kind: ChairKind;
+  showLabel?: boolean;
+}) {
   const state = seatState(seat, picked);
   const clickable = seat && (seat.available || picked);
   return (
@@ -66,22 +114,29 @@ function SeatButton({ label, seat, picked, onToggle, facing }: { label: string; 
       type="button"
       disabled={!clickable}
       aria-pressed={picked}
-      aria-label={`Seat ${label}, ${STATE_STYLES[state].label}`}
-      title={`${label}: ${STATE_STYLES[state].label}`}
+      aria-label={`Seat ${label}, ${PALETTE[state].label}`}
+      title={`${label}: ${PALETTE[state].label}`}
       onClick={() => seat && onToggle(seat.id)}
       className={cn(
-        "rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2",
+        "rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2",
         clickable ? "cursor-pointer hover:scale-105 hover:drop-shadow-md" : "cursor-not-allowed",
       )}
     >
-      <ChairGlyph state={state} label={label} facing={facing} className="h-11 w-[58px] sm:h-12 sm:w-16" />
+      <Chair kind={kind} state={state} label={showLabel ? label : undefined} facing={facing} className="h-14 w-[70px] drop-shadow-sm sm:h-16 sm:w-20" />
     </button>
   );
 }
 
+/** A wooden table or desk, with faint grain lines like the plan. */
 function Wood({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
-    <div className={cn("flex items-center justify-center rounded-md border border-[#d9a85c] bg-gradient-to-b from-[#f5cf8e] to-[#e9b96c] text-center font-semibold text-[#3b2a12] shadow-sm", className)}>
+    <div
+      className={cn("relative flex items-center justify-center overflow-hidden rounded-lg border border-[#d6a75f] text-center font-semibold text-[#2f2410] shadow-[0_2px_0_#c9944a]", className)}
+      style={{
+        backgroundColor: "#efcf98",
+        backgroundImage: "repeating-linear-gradient(90deg, rgba(160,110,40,0.10) 0 1px, transparent 1px 18px), linear-gradient(180deg, #f3d6a5, #e9c487)",
+      }}
+    >
       {children}
     </div>
   );
@@ -89,9 +144,9 @@ function Wood({ className, children }: { className?: string; children?: React.Re
 
 function ZoneChip({ title, free, total }: { title: string; free: number; total: number }) {
   return (
-    <div className="mx-auto mb-5 w-fit whitespace-nowrap rounded-full bg-[#c9d6ef] px-3.5 py-1.5 text-center text-xs font-semibold leading-tight text-[#1e2a4a]">
+    <div className="mx-auto mb-6 w-fit whitespace-nowrap rounded-full bg-[#c9d6ef] px-4 py-1.5 text-center text-[13px] font-semibold leading-tight text-[#1e2a4a]">
       {title}
-      <span className="block text-xs font-medium">
+      <span className="block text-xs font-medium text-[#3b4a6b]">
         {free} of {total} free
       </span>
     </div>
@@ -100,31 +155,49 @@ function ZoneChip({ title, free, total }: { title: string; free: number; total: 
 
 function Walkway() {
   return (
-    <div className="relative flex flex-col items-center pt-14" aria-hidden>
-      <ArrowUp className="size-4 text-[#6b7280]" />
+    <div className="relative flex flex-col items-center pt-20" aria-hidden>
+      <ArrowUp className="size-5 text-[#6b7280]" strokeWidth={1.75} />
       <div className="w-px flex-1 border-l-2 border-dashed border-[#9ca3af]" />
-      <span className="absolute top-1/2 -translate-y-1/2 -rotate-90 bg-[#fbf4ee] px-1 text-sm font-medium tracking-wide text-[#6b7280]">Walkway</span>
+      <span className="absolute top-1/2 -translate-y-1/2 -rotate-90 bg-[#f5f1ea] px-1.5 text-base font-medium tracking-wide text-[#6b7280]">Walkway</span>
     </div>
   );
 }
 
-/** The curved sofa, coffee table and poufs in the lounge: decoration, not bookable seats. */
+/** The curved sofa with its Reenite cushion, the coffee table and two poufs: decoration, not bookable seats. */
 function Lounge() {
   return (
-    <svg viewBox="0 0 200 190" className="mx-auto my-4 h-36 w-auto sm:h-40" aria-hidden>
-      <path d="M70 18c-40 4-62 38-58 82 4 40 30 72 66 78 14 2 20-8 12-16-22-16-34-40-32-64 2-26 22-44 46-50 22-6 26-24 6-30z" fill="#e9dcc6" stroke="#d4c3a6" strokeWidth="3" />
-      <rect x="64" y="20" width="44" height="34" rx="8" transform="rotate(-18 86 37)" fill="#24456b" />
-      <circle cx="138" cy="108" r="30" fill="#efc17a" stroke="#d9a85c" strokeWidth="3" />
-      <rect x="126" y="98" width="20" height="16" rx="2" transform="rotate(-25 136 106)" fill="#fff" stroke="#d1d5db" />
-      <circle cx="168" cy="62" r="16" fill="#eadfcb" stroke="#d4c3a6" strokeWidth="3" />
-      <circle cx="122" cy="160" r="16" fill="#eadfcb" stroke="#d4c3a6" strokeWidth="3" />
+    <svg viewBox="0 0 230 210" className="mx-auto my-6 h-52 w-auto sm:h-56" aria-hidden>
+      <defs>
+        <linearGradient id="sofa" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#efe4d1" />
+          <stop offset="1" stopColor="#e2d3b8" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M88 14c-46 2-80 34-82 80-2 50 30 92 78 104 20 5 30-10 18-22-32-24-46-54-42-84 4-30 30-50 66-52 40-2 58 20 52 40 18-6 24-28 10-46-16-18-50-22-100-20z"
+        fill="url(#sofa)"
+        stroke="#d6c5a6"
+        strokeWidth="3"
+      />
+      <path d="M40 100c2-30 24-52 58-56" fill="none" stroke="#d6c5a6" strokeWidth="2" />
+      <g transform="rotate(-14 104 52)">
+        <rect x="76" y="30" width="58" height="44" rx="8" fill="#1f3c5f" />
+        <text x="105" y="57" textAnchor="middle" fill="#ffffff" className="font-sans text-[13px] font-bold">
+          Reenite
+        </text>
+      </g>
+      <circle cx="160" cy="132" r="34" fill="#e9c487" stroke="#d6a75f" strokeWidth="3" />
+      <rect x="146" y="120" width="26" height="20" rx="2" transform="rotate(-28 159 130)" fill="#ffffff" stroke="#d1d5db" />
+      <circle cx="196" cy="84" r="20" fill="#ece3d2" stroke="#d6c5a6" strokeWidth="3" />
+      <circle cx="140" cy="188" r="20" fill="#ece3d2" stroke="#d6c5a6" strokeWidth="3" />
     </svg>
   );
 }
 
 /**
- * The workspace drawn as a room: Zone C (meeting table and lounge), Zone B (four shared tables) and
- * Zone A (the wall workstation), with the walkways between them and the entrance at the bottom.
+ * The workspace drawn as a room, like the printed seating plan: Zone C (meeting table, lounge and
+ * the C Table), Zone B (four shared tables) and Zone A (the wall workstation), with the walkways
+ * between them and the entrance at the bottom.
  */
 export function FloorPlan({ seats, picked, onToggle }: { seats: Seat[]; picked: number[]; onToggle: (id: number) => void }) {
   const byLabel = new Map(seats.map((seat) => [seat.label.toUpperCase(), seat]));
@@ -135,37 +208,39 @@ export function FloorPlan({ seats, picked, onToggle }: { seats: Seat[]; picked: 
   };
   const free = (labels: string[]) => labels.filter((label) => seat(label)?.available).length;
   const extra = seats.filter((item) => !PLAN_LABELS.includes(item.label.toUpperCase()));
-  const button = (label: string, facing: Facing) => <SeatButton key={label} label={label} seat={seat(label)} picked={isPicked(label)} onToggle={onToggle} facing={facing} />;
+  const chair = (label: string, facing: Facing, kind: ChairKind, showLabel = true) => (
+    <SeatButton key={label} label={label} seat={seat(label)} picked={isPicked(label)} onToggle={onToggle} facing={facing} kind={kind} showLabel={showLabel} />
+  );
   const zoneB = ZONE_B_TABLES.flatMap(([, left, right]) => [left, right]);
 
   return (
     <div className="space-y-4">
       <div className="-mx-5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0">
-        <div className="min-w-[640px] rounded-2xl border-2 border-[#4b5563] bg-[#fbf4ee] px-4 pb-4 pt-3 dark:border-[#9ca3af]">
-          <p className="mb-3 text-center text-sm font-medium text-[#4b5563]">Rear of workspace</p>
+        <div className="min-w-[820px] rounded-2xl border-2 border-[#4b5563] bg-[#f5f1ea] px-4 pb-5 pt-4">
+          <p className="mb-4 text-center text-lg font-semibold text-[#55595f]">Rear of workspace</p>
 
-          <div className="grid grid-cols-[1fr_28px_1fr_28px_0.85fr] gap-x-2">
+          <div className="grid grid-cols-[1fr_32px_1fr_32px_1fr] gap-x-2">
             {/* Zone C: meeting and lounge */}
             <div>
               <ZoneChip title="Zone C: Meeting & lounge" free={free(ZONE_C)} total={ZONE_C.length} />
-              <div className="flex items-center justify-center gap-1">
-                {button("C05", "right")}
-                <Wood className="h-24 w-14 text-xs" />
-                {button("C06", "left")}
+              <div className="flex items-center justify-center">
+                {chair("C05", "right", "armchair")}
+                <Wood className="-mx-1 h-32 w-20" />
+                {chair("C06", "left", "armchair")}
               </div>
               <Lounge />
-              <div className="flex items-center justify-center gap-1">
-                <div className="flex flex-col gap-2">
-                  {button("C01", "right")}
-                  {button("C02", "right")}
+              <div className="flex items-center justify-center">
+                <div className="flex flex-col gap-3">
+                  {chair("C01", "right", "tub")}
+                  {chair("C02", "right", "tub")}
                 </div>
-                <Wood className="h-32 w-20 flex-col text-sm leading-tight">
+                <Wood className="-mx-1 h-44 w-28 flex-col text-lg leading-tight">
                   C Table
-                  <span className="text-[11px] font-medium">4 seater</span>
+                  <span className="text-sm font-medium">(4 seater)</span>
                 </Wood>
-                <div className="flex flex-col gap-2">
-                  {button("C03", "left")}
-                  {button("C04", "left")}
+                <div className="flex flex-col gap-3">
+                  {chair("C03", "left", "tub")}
+                  {chair("C04", "left", "tub")}
                 </div>
               </div>
             </div>
@@ -175,12 +250,12 @@ export function FloorPlan({ seats, picked, onToggle }: { seats: Seat[]; picked: 
             {/* Zone B: shared tables */}
             <div>
               <ZoneChip title="Zone B: Shared tables" free={free(zoneB)} total={zoneB.length} />
-              <div className="flex flex-col items-center gap-5">
+              <div className="flex flex-col items-center gap-8">
                 {ZONE_B_TABLES.map(([table, left, right]) => (
-                  <div key={table} className="flex items-center gap-1">
-                    {button(left, "right")}
-                    <Wood className="h-[4.5rem] w-20 text-sm">{table}</Wood>
-                    {button(right, "left")}
+                  <div key={table} className="flex items-center">
+                    {chair(left, "right", "armchair")}
+                    <Wood className="-mx-1 h-28 w-28 text-lg">{table}</Wood>
+                    {chair(right, "left", "armchair")}
                   </div>
                 ))}
               </div>
@@ -188,20 +263,24 @@ export function FloorPlan({ seats, picked, onToggle }: { seats: Seat[]; picked: 
 
             <Walkway />
 
-            {/* Zone A: wall workstation */}
+            {/* Zone A: the wall workstation, with the seat names written on the desk as in the plan */}
             <div>
               <ZoneChip title="Zone A: Wall workstation" free={free(ZONE_A)} total={ZONE_A.length} />
-              <div className="flex justify-center gap-1">
-                <div className="flex flex-col gap-1">{ZONE_A.map((label) => button(label, "right"))}</div>
-                <Wood className="w-12">
-                  <span className="rotate-90 whitespace-nowrap text-xs tracking-wide">Wall workstation</span>
+              <div className="flex justify-center">
+                <div className="flex flex-col gap-2">{ZONE_A.map((label) => chair(label, "right", "office", false))}</div>
+                <Wood className="-ml-1 flex-col justify-around gap-2 px-5 py-0">
+                  {ZONE_A.map((label) => (
+                    <span key={label} className={cn("flex h-14 items-center text-lg sm:h-16", seatState(seat(label), isPicked(label)) === "selected" && "text-[#2f7446]")}>
+                      {label}
+                    </span>
+                  ))}
                 </Wood>
-                <div className="w-1.5 rounded-full bg-[#4b5563]" aria-hidden />
+                <div className="ml-2 w-1.5 rounded-full bg-[#6b7280]" aria-hidden />
               </div>
             </div>
           </div>
 
-          <p className="mt-4 flex flex-col items-center gap-1 text-sm font-medium text-[#4b5563]">
+          <p className="mt-5 flex flex-col items-center gap-1 text-sm font-medium text-[#4b5563]">
             <ArrowUp className="size-4" />
             <span className="rounded-full bg-[#c9d6ef] px-4 py-1 text-[#1e2a4a]">Entrance side</span>
           </p>
@@ -211,7 +290,7 @@ export function FloorPlan({ seats, picked, onToggle }: { seats: Seat[]; picked: 
       {extra.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-semibold text-muted">Other seats</p>
-          <div className="flex flex-wrap gap-2">{extra.map((item) => button(item.label, "right"))}</div>
+          <div className="flex flex-wrap gap-2">{extra.map((item) => chair(item.label, "right", "armchair"))}</div>
         </div>
       )}
 
@@ -232,11 +311,11 @@ export function SeatLegend({ className }: { className?: string }) {
     <ul className={cn("flex flex-wrap items-center gap-x-5 gap-y-2", className)} aria-label="Seat colours">
       {states.map(([state, label]) => (
         <li key={state} className="flex items-center gap-2 text-[13px] text-muted">
-          <ChairGlyph state={state} className="h-5 w-7" />
+          <Chair kind="armchair" state={state} className="h-6 w-8" />
           {label}
         </li>
       ))}
-      <li className="text-[13px] text-muted">Reserved seats are held for someone paying and may free up.</li>
+      <li className="text-[13px] text-muted">Reserved seats are held for someone paying, or kept for a member, and may free up.</li>
     </ul>
   );
 }
