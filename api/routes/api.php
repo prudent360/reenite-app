@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Admin\Finance\PaymentController as AdminPaymentC
 use App\Http\Controllers\Api\V1\Admin\Finance\RenewalController;
 use App\Http\Controllers\Api\V1\Admin\Finance\SummaryController as FinanceSummaryController;
 use App\Http\Controllers\Api\V1\Admin\LegalDocumentController;
+use App\Http\Controllers\Api\V1\Admin\LibraryController as AdminLibraryController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ReportController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
@@ -61,6 +62,7 @@ use App\Http\Controllers\Api\V1\BusinessController;
 use App\Http\Controllers\Api\V1\CatalogueController;
 use App\Http\Controllers\Api\V1\ComplianceController;
 use App\Http\Controllers\Api\V1\ConsultationController;
+use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\MailboxController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -117,6 +119,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::get('check-in/{token}', [SelfCheckInController::class, 'show'])->middleware('throttle:30,1')->name('self-check-in.show');
     Route::post('check-in/{token}', [SelfCheckInController::class, 'store'])->middleware('throttle:10,1')->name('self-check-in.store');
 
+    Route::get('library', [LibraryController::class, 'index'])->name('library.index');
     Route::get('referrals/{code}', [ReferralController::class, 'lookup'])->middleware('throttle:30,1')->where('code', '[A-Za-z0-9]{4,16}')->name('referrals.lookup');
     Route::get('team-invitations/{token}', [TeamController::class, 'showInvitation'])->middleware('throttle:30,1')->name('team-invitations.show');
 
@@ -154,6 +157,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
         Route::post('profile/phone/code', [ProfileController::class, 'sendPhoneCode'])->middleware('throttle:5,10')->name('profile.phone.code');
         Route::get('referrals', [ReferralController::class, 'show'])->name('referrals.show');
+
+        Route::get('library/loans', [LibraryController::class, 'loans'])->name('library.loans.index');
+        Route::post('library/books/{book}/request', [LibraryController::class, 'request'])->middleware('throttle:10,1')->name('library.request');
+        Route::post('library/loans/{loan}/cancel', [LibraryController::class, 'cancel'])->name('library.loans.cancel');
 
         Route::get('reviews/prompts', [ReviewController::class, 'prompts'])->name('reviews.prompts');
         Route::post('reviews', [ReviewController::class, 'store'])->middleware('throttle:20,1')->name('reviews.store');
@@ -257,6 +264,21 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::prefix('admin')->name('admin.')->middleware(['staff', 'two_factor', 'audit'])->group(function () {
             Route::get('dashboard', [DashboardController::class, 'summary'])->name('dashboard');
             Route::get('activity', [ActivityLogController::class, 'index'])->middleware('permission:audit.view')->name('activity.index');
+            Route::prefix('library')->name('library.')->group(function () {
+                Route::middleware('permission:workspace.manage')->group(function () {
+                    Route::get('books', [AdminLibraryController::class, 'books'])->name('books.index');
+                    Route::post('books', [AdminLibraryController::class, 'storeBook'])->name('books.store');
+                    Route::put('books/{book}', [AdminLibraryController::class, 'updateBook'])->name('books.update');
+                    Route::post('books/{book}/cover', [AdminLibraryController::class, 'cover'])->name('books.cover');
+                    Route::delete('books/{book}', [AdminLibraryController::class, 'destroyBook'])->name('books.destroy');
+                });
+                Route::middleware('permission:bookings.manage|bookings.checkin')->group(function () {
+                    Route::get('loans', [AdminLibraryController::class, 'loans'])->name('loans.index');
+                    Route::post('loans/{loan}/collect', [AdminLibraryController::class, 'collect'])->name('loans.collect');
+                    Route::post('loans/{loan}/return', [AdminLibraryController::class, 'return'])->name('loans.return');
+                    Route::post('loans/{loan}/cancel', [AdminLibraryController::class, 'cancel'])->name('loans.cancel');
+                });
+            });
             Route::get('reviews', [AdminReviewController::class, 'index'])->middleware('permission:content.manage')->name('reviews.index');
             Route::put('reviews/{review}', [AdminReviewController::class, 'update'])->middleware('permission:content.manage')->name('reviews.update');
             Route::get('meta/staff-roles', [MetaController::class, 'staffRoles'])->name('meta.staff-roles');

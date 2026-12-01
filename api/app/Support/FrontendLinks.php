@@ -144,6 +144,11 @@ class FrontendLinks
         return self::base().'/admin/appointments/'.$reference;
     }
 
+    public static function adminLibrary(): string
+    {
+        return self::base().'/admin/library?tab=requests';
+    }
+
     public static function referrals(): string
     {
         return self::base().'/dashboard/refer';

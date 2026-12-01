@@ -1062,6 +1062,34 @@ export type WaitlistEntry = {
   notified_at: string | null;
 };
 
+export type LibraryBook = {
+  id: number;
+  title: string;
+  author: string;
+  category: string;
+  category_label: string;
+  description: string | null;
+  cover_url: string | null;
+  copies: number;
+  available: number;
+  is_active?: boolean;
+  sort_order?: number;
+};
+
+export type LibraryShelf = { data: LibraryBook[]; categories: { key: string; label: string }[]; loan_days: number; max_active: number };
+
+export type BookLoan = {
+  id: number;
+  status: "requested" | "collected" | "returned" | "cancelled";
+  book: { id: number; title: string; author: string; cover_url: string | null };
+  requested_at: string | null;
+  collected_at: string | null;
+  due_on: string | null;
+  overdue: boolean;
+  returned_at: string | null;
+  customer?: { id: number; name: string; phone: string | null };
+};
+
 /* ---------- Appointments (staff book clients) ---------- */
 
 export type AppointmentStatus = "scheduled" | "attended" | "no_show" | "cancelled";

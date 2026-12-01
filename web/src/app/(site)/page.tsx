@@ -55,6 +55,7 @@ import { academy, amenities, hq, pillars, referral, spaceTypes } from "@/content
 import { bookingHref, getBookingSettings, getWorkspaceCatalogue } from "@/lib/booking";
 import type { BookingSettings } from "@/lib/types";
 import { getCatalogue } from "@/lib/catalogue";
+import { getLibrary } from "@/lib/library";
 import type { Catalogue, Service, Space, WorkspaceCatalogue } from "@/lib/types";
 import { formatNaira } from "@/lib/utils";
 
@@ -81,6 +82,7 @@ export default async function HomePage() {
       <Plans only="virtual-address" />
       <WhoWeHelp />
       <CommunityRow />
+      <LibrarySection />
       <AcademySection />
       <ReferralBand />
       <Faq />
@@ -987,6 +989,61 @@ function CommunityRow() {
               <p className="mt-1.5 leading-relaxed text-muted">{item.body}</p>
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Library ---------- */
+
+const libraryPerks = ["Free for members and guests", "Request in a tap", "New titles added often", "Read on site or take home"];
+
+async function LibrarySection() {
+  const library = await getLibrary();
+  const count = library?.data.length ?? 0;
+  const topics = (library?.categories ?? []).map((category) => category.label.toLowerCase());
+  const about = topics.length > 0 ? topics.slice(0, -1).join(", ") + (topics.length > 1 ? " and " : "") + topics[topics.length - 1] : "business, productivity and tech";
+
+  return (
+    <section id="library" className="scroll-mt-20 bg-surface">
+      <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
+        <div
+          data-reveal=""
+          className="grid items-center gap-10 overflow-hidden rounded-[18px] border border-border bg-surface-muted p-8 sm:p-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-6 lg:py-14"
+        >
+          <div>
+            <span className="flex size-14 items-center justify-center rounded-md bg-brand-500 text-white">
+              <BookOpen className="size-7" />
+            </span>
+            <h2 className="mt-8 text-3xl font-semibold leading-[1.15] tracking-tight text-foreground sm:text-[2.6rem]">A library to read while you work</h2>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
+              Borrow from {count > 0 ? `${count} ${count === 1 ? "book" : "books"}` : "our books"} on {about}. Request one from your dashboard and pick it up at the front desk.
+            </p>
+            <ul className="mt-7 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+              {libraryPerks.map((perk) => (
+                <li key={perk} className="flex items-center gap-3 text-[15px] text-foreground">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                    <Check className="size-3.5" strokeWidth={3} />
+                  </span>
+                  {perk}
+                </li>
+              ))}
+            </ul>
+            <ButtonLink href="/library" size="lg" variant="navy" className="mt-9">
+              Browse the library <ArrowRight className="size-4" />
+            </ButtonLink>
+          </div>
+
+          <div className="relative mx-auto aspect-[3/2] w-full max-w-xl">
+            <Image
+              src="/images/home/library-books.png"
+              alt="A fan of books from the Reenite library, including Sell Like Crazy and The Intelligent Investor"
+              fill
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="object-contain drop-shadow-xl"
+            />
+          </div>
         </div>
       </div>
     </section>

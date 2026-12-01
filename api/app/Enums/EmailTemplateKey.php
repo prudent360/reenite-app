@@ -63,6 +63,7 @@ enum EmailTemplateKey: string
     case StaffNewBooking = 'staff_new_booking';
     case StaffBookingRequest = 'staff_booking_request';
     case StaffMailRequest = 'staff_mail_request';
+    case StaffBookRequest = 'staff_book_request';
     case StaffNewConsultation = 'staff_new_consultation';
     case StaffAppointmentReschedule = 'staff_appointment_reschedule';
 
@@ -85,7 +86,7 @@ enum EmailTemplateKey: string
             self::ComplianceDueSoon, self::ComplianceOverdue => 'Compliance',
             self::ConsultationConfirmed, self::ConsultationReminder, self::ConsultationCancelled => 'Consultations',
             self::AppointmentScheduled, self::AppointmentReminder, self::AppointmentStartingSoon, self::AppointmentChanged, self::AppointmentCancelled => 'Appointments',
-            self::StaffOrderAssigned, self::StaffTransferToReview, self::StaffNewBooking, self::StaffBookingRequest, self::StaffMailRequest, self::StaffNewConsultation,
+            self::StaffOrderAssigned, self::StaffTransferToReview, self::StaffNewBooking, self::StaffBookingRequest, self::StaffMailRequest, self::StaffBookRequest, self::StaffNewConsultation,
             self::StaffAppointmentReschedule => 'Staff alerts',
             self::DocumentToSign => 'Documents',
         };
@@ -160,6 +161,7 @@ enum EmailTemplateKey: string
             self::AppointmentCancelled => 'Appointment cancelled',
             self::StaffAppointmentReschedule => 'Client asked to reschedule',
             self::StaffMailRequest => 'Mail request from a customer',
+            self::StaffBookRequest => 'Library book requested',
         };
     }
 
@@ -222,6 +224,7 @@ enum EmailTemplateKey: string
             self::AppointmentChanged => 'Sent when staff move an appointment to a new time.',
             self::AppointmentCancelled => 'Sent when staff cancel an appointment.',
             self::StaffAppointmentReschedule => 'Tells the staff member running an appointment that the client asked to reschedule.',
+            self::StaffBookRequest => 'Tells the front desk a customer has requested a library book to collect.',
             self::StaffMailRequest => 'Tells the front desk a customer wants mail collected, forwarded, scanned or shredded.',
         };
     }
@@ -380,6 +383,7 @@ enum EmailTemplateKey: string
             self::StaffBookingRequest => $common + $booking + ['customer_name' => 'Customer or guest', 'amount' => 'Price quoted'],
             self::DocumentToSign => $common + ['document_title' => 'Name of the document'],
             self::MailReceived, self::MailScanned => $common + $mail,
+            self::StaffBookRequest => $common + ['customer_name' => 'Customer', 'book_title' => 'Book', 'book_author' => 'Author'],
             self::StaffMailRequest => $common + $mail + ['customer_name' => 'Customer', 'request' => 'What they asked for', 'request_note' => 'Their note, e.g. a forwarding address'],
             self::ComplianceDueSoon, self::ComplianceOverdue => $common + $compliance,
             self::ConsultationConfirmed, self::ConsultationReminder => $common + $consultation,
@@ -788,6 +792,13 @@ enum EmailTemplateKey: string
                 'body' => "You started booking {{item}} but didn't finish paying.\n\n{{detail}}",
                 'button_text' => 'Finish booking',
                 'footer' => "Changed your mind? No problem, you don't need to do anything.",
+            ],
+            self::StaffBookRequest => [
+                'subject' => 'Book request: {{book_title}} for {{customer_name}}',
+                'heading' => 'Hi {{first_name}},',
+                'body' => '{{customer_name}} asked to borrow {{book_title}} by {{book_author}}. Please set it aside at the front desk for them to collect.',
+                'button_text' => 'Open library requests',
+                'footer' => null,
             ],
             self::StaffMailRequest => [
                 'subject' => 'Mail request: {{request}} for {{mailbox_number}}',
