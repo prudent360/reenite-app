@@ -41,16 +41,25 @@ export async function submitBankTransfer(invoiceId: number, _prev: FormState, fo
 /** Cash or POS taken at the front desk. Only works while staff are signed in as the customer. */
 export async function recordDeskPayment(invoiceId: number, _prev: FormState, formData: FormData): Promise<FormState> {
   const values = { channel: String(formData.get("channel") ?? ""), note: String(formData.get("note") ?? "").trim() };
+  const proof = formData.get("proof");
   try {
-    const { message } = await api<{ message: string }>(`/billing/invoices/${invoiceId}/desk-payment`, {
-      method: "POST",
-      body: { channel: values.channel, note: values.note || null },
-    });
+    // A receipt (POS slip, say) is optional; with one, the details go as a file upload.
+    const { message } = proof instanceof File && proof.size > 0
+      ? await apiUpload<{ message: string }>(`/billing/invoices/${invoiceId}/desk-payment`, deskForm(values, proof))
+      : await api<{ message: string }>(`/billing/invoices/${invoiceId}/desk-payment`, { method: "POST", body: { channel: values.channel, note: values.note || null } });
     refresh();
     return { ok: true, message };
   } catch (error) {
     return toFormState(error, values);
   }
+}
+
+function deskForm(values: { channel: string; note: string }, proof: File): FormData {
+  const form = new FormData();
+  form.set("channel", values.channel);
+  if (values.note) form.set("note", values.note);
+  form.set("proof", proof, proof.name);
+  return form;
 }
 
 /** Adds a discount code to an unpaid invoice. The API decides the discount. */

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { api, toFormState } from "@/lib/api";
+import { api, apiUpload, toFormState } from "@/lib/api";
 import type { FormState, Invoice } from "@/lib/types";
 
 async function run(call: () => Promise<unknown>, message: string): Promise<FormState> {
@@ -15,8 +15,19 @@ async function run(call: () => Promise<unknown>, message: string): Promise<FormS
   return { ok: true, message };
 }
 
-export async function approveTransfer(reference: string, note: string) {
-  return run(() => api(`/admin/finance/payments/${reference}/approve`, { method: "POST", body: { note: note || null } }), "Transfer approved. The customer has been sent a receipt.");
+/** `proof` is an optional receipt staff attach (e.g. the bank alert) when the customer didn't send one. */
+export async function approveTransfer(reference: string, note: string, proof: File | null = null) {
+  return run(
+    () => (proof ? apiUpload(`/admin/finance/payments/${reference}/approve`, approvalForm(note, proof)) : api(`/admin/finance/payments/${reference}/approve`, { method: "POST", body: { note: note || null } })),
+    "Transfer approved. The customer has been sent a receipt.",
+  );
+}
+
+function approvalForm(note: string, proof: File): FormData {
+  const form = new FormData();
+  if (note) form.set("note", note);
+  form.set("proof", proof, proof.name);
+  return form;
 }
 
 export async function rejectTransfer(reference: string, reason: string) {

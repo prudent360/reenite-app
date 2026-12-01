@@ -233,12 +233,8 @@ class PaymentService
             'status' => PaymentStatus::AwaitingReview,
             'sender_name' => $senderName,
             'transferred_on' => $transferredOn,
-            'proof_name' => $proof?->getClientOriginalName(),
         ]);
-
-        if ($proof) {
-            $payment->update(['proof_path' => $proof->storeAs('payment-proofs', $payment->reference.'.'.$proof->extension(), 'local')]);
-        }
+        $this->attachProof($payment, $proof);
 
         $customer->notify(new TransferReceivedNotification($payment));
         $values = ['invoice_number' => $invoice->number, 'amount' => Money::format($payment->amount), 'customer_name' => $customer->name];
@@ -258,7 +254,7 @@ class PaymentService
      * Records cash or POS taken at the front desk by a staff member signed in as the customer. The
      * staff member is kept as the reviewer, so Finance can see who took the money.
      */
-    public function recordDeskPayment(Invoice $invoice, User $customer, User $staff, string $channel, ?string $note = null): Payment
+    public function recordDeskPayment(Invoice $invoice, User $customer, User $staff, string $channel, ?string $note = null, ?UploadedFile $proof = null): Payment
     {
         abort_unless(array_key_exists($channel, Payment::DESK_CHANNELS), 422, 'Choose cash or POS.');
         $this->assertPayable($invoice);
@@ -273,15 +269,38 @@ class PaymentService
             'currency' => $invoice->currency,
             'status' => PaymentStatus::Pending,
         ]);
+        $this->attachProof($payment, $proof);
 
         return $this->markSucceeded($payment, ['channel' => $channel, 'review_note' => $note], $staff);
     }
 
-    public function approveTransfer(Payment $payment, User $reviewer, ?string $note = null): Payment
+    /**
+     * Staff may attach a receipt (e.g. the bank alert) when approving, if the customer didn't send one.
+     */
+    public function approveTransfer(Payment $payment, User $reviewer, ?string $note = null, ?UploadedFile $proof = null): Payment
     {
         abort_unless($payment->isBankTransfer() && $payment->status === PaymentStatus::AwaitingReview, 422, 'Only transfers awaiting review can be approved.');
+        if (! $payment->proof_path) {
+            $this->attachProof($payment, $proof);
+        }
 
         return $this->markSucceeded($payment, ['channel' => 'bank_transfer', 'review_note' => $note], $reviewer);
+    }
+
+    /**
+     * Keeps a receipt (customer's transfer slip, or a POS slip or bank alert from staff) with the payment.
+     * Optional everywhere: nothing happens without a file.
+     */
+    private function attachProof(Payment $payment, ?UploadedFile $proof): void
+    {
+        if (! $proof) {
+            return;
+        }
+
+        $payment->update([
+            'proof_name' => $proof->getClientOriginalName(),
+            'proof_path' => $proof->storeAs('payment-proofs', $payment->reference.'.'.$proof->extension(), 'local'),
+        ]);
     }
 
     public function rejectTransfer(Payment $payment, User $reviewer, string $reason): Payment

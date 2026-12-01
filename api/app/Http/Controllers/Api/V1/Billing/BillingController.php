@@ -138,9 +138,10 @@ class BillingController extends Controller
         $validated = $request->validate([
             'channel' => ['required', Rule::in(array_keys(Payment::DESK_CHANNELS))],
             'note' => ['nullable', 'string', 'max:255'],
-        ], ['channel.required' => 'Choose cash or POS.']);
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', UploadLimit::rule()],
+        ], ['channel.required' => 'Choose cash or POS.', 'proof.mimes' => 'Upload a photo (JPG, PNG, WebP) or PDF of the receipt.', 'proof.max' => UploadLimit::message('The file')]);
 
-        $payment = $this->payments->recordDeskPayment($invoice, $request->user(), $staff, $validated['channel'], $validated['note'] ?? null);
+        $payment = $this->payments->recordDeskPayment($invoice, $request->user(), $staff, $validated['channel'], $validated['note'] ?? null, $request->file('proof'));
 
         return response()->json([
             'data' => new PaymentResource($payment),

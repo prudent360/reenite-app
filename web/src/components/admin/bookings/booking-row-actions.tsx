@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/ui/loader";
 import { approveBooking, approveBookingTransfer, declineBooking, rejectBookingTransfer } from "@/lib/actions/bookings";
+import { OptionalReceipt } from "@/components/billing/optional-receipt";
 import { formatWhen } from "@/lib/booking-format";
 import type { Booking, FormState } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatNaira } from "@/lib/utils";
@@ -89,6 +90,7 @@ function TransferDialog({ booking, onClose }: { booking: Booking; onClose: () =>
   const payment = booking.pending_transfer!;
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
+  const [receipt, setReceipt] = useState<File | null>(null);
   const [reason, setReason] = useState("");
   const [pending, startTransition] = useTransition();
   const proofUrl = `/files/admin/bookings/${booking.reference}/transfer-proof`;
@@ -98,7 +100,7 @@ function TransferDialog({ booking, onClose }: { booking: Booking; onClose: () =>
   function approve() {
     if (!window.confirm(`Approve ${formatNaira(payment.amount)} from ${booking.customer?.name ?? "this customer"}? Only do this once you've seen the money in the account.`)) return;
     startTransition(async () => {
-      if (report(await approveBookingTransfer(booking.reference, note))) close();
+      if (report(await approveBookingTransfer(booking.reference, note, payment.has_proof ? null : receipt))) close();
     });
   }
 
@@ -174,6 +176,7 @@ function TransferDialog({ booking, onClose }: { booking: Booking; onClose: () =>
               <span className="text-sm font-semibold">Note <span className="font-normal text-muted">(optional, staff only)</span></span>
               <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} className={fieldClass} />
             </label>
+            {!payment.has_proof && <OptionalReceipt label="Attach a receipt" hint="The customer didn't send one. Add the bank alert or a screenshot for the records, if you like." onChange={setReceipt} />}
             <div className="flex flex-wrap gap-2">
               <Button onClick={approve} disabled={pending}>
                 {pending ? <DotLoader className="text-current" label="Approving" /> : <><Check className="size-4" /> Approve, money received</>}

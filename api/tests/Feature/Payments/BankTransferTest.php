@@ -87,6 +87,20 @@ class BankTransferTest extends TestCase
         $this->actingAs($this->finance)->get("/api/v1/admin/finance/payments/{$reference}/proof")->assertNotFound();
     }
 
+    public function test_finance_can_attach_a_receipt_when_approving_a_transfer_without_one(): void
+    {
+        $reference = $this->submit(['proof' => null])->assertCreated()->json('data.reference');
+
+        $this->actingAs($this->finance)->post("/api/v1/admin/finance/payments/{$reference}/approve", [
+            'proof' => UploadedFile::fake()->create('bank-alert.pdf', 20, 'application/pdf'),
+        ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'success')
+            ->assertJsonPath('data.has_proof', true);
+
+        Storage::disk('local')->assertExists(Payment::firstWhere('reference', $reference)->proof_path);
+    }
+
     public function test_upload_validation(): void
     {
         $this->submit(['proof' => UploadedFile::fake()->create('virus.exe', 10), 'transferred_on' => now()->addDay()->toDateString()])

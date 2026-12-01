@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PaymentResource;
 use App\Models\Payment;
 use App\Payments\PaymentService;
+use App\Uploads\UploadLimit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -61,9 +62,12 @@ class PaymentController extends Controller
 
     public function approve(Request $request, Payment $payment): PaymentResource
     {
-        $validated = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:500'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', UploadLimit::rule()],
+        ], ['proof.mimes' => 'Upload a photo (JPG, PNG, WebP) or PDF of the receipt.', 'proof.max' => UploadLimit::message('The file')]);
 
-        return new PaymentResource($this->payments->approveTransfer($payment, $request->user(), $validated['note'] ?? null)->load(['invoice', 'user', 'reviewer']));
+        return new PaymentResource($this->payments->approveTransfer($payment, $request->user(), $validated['note'] ?? null, $request->file('proof'))->load(['invoice', 'user', 'reviewer']));
     }
 
     public function reject(Request $request, Payment $payment): PaymentResource

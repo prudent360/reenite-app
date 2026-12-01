@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { recordDeskPayment, startPayment, submitBankTransfer } from "@/lib/actions/billing";
 import type { FormState, Invoice, PaymentOptions } from "@/lib/types";
 import { MAX_UPLOAD_LABEL, uploadTooLarge } from "@/lib/uploads";
+import { OptionalReceipt } from "@/components/billing/optional-receipt";
 import { cn, formatNaira } from "@/lib/utils";
 import { Alert, Badge, Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -178,6 +179,7 @@ function DeskPaymentForm({ invoice }: { invoice: Invoice }) {
         {state.errors?.channel && <p className="mt-1.5 text-[13px] text-danger">{state.errors.channel[0]}</p>}
       </fieldset>
       <TextField label="Note (optional)" name="note" placeholder="e.g. POS receipt number" maxLength={255} defaultValue={state.values?.note} error={state.errors?.note} />
+      <OptionalReceipt label="POS slip or receipt" error={state.errors?.proof?.[0]} />
       <SubmitButton size="lg" className="w-full">
         Record {formatNaira(invoice.balance)} paid
       </SubmitButton>

@@ -11,7 +11,9 @@ use App\Models\User;
 use App\Notifications\PaymentReceiptNotification;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role as RoleModel;
@@ -159,6 +161,24 @@ class SignInAsCustomerTest extends TestCase
 
         $this->withCustomerToken($token)->postJson("/api/v1/billing/invoices/{$invoice->id}/desk-payment", ['channel' => 'cash'])
             ->assertUnprocessable()->assertJsonPath('message', 'This invoice is already paid.');
+    }
+
+    public function test_staff_can_attach_a_receipt_to_a_desk_payment_if_they_have_one(): void
+    {
+        Storage::fake('local');
+        $invoice = Invoice::factory()->for($this->customer)->create(['total' => 1_500_000, 'subtotal' => 1_500_000]);
+        $token = $this->signInAs($this->customer);
+
+        $this->withCustomerToken($token)->post("/api/v1/billing/invoices/{$invoice->id}/desk-payment", [
+            'channel' => 'pos',
+            'proof' => UploadedFile::fake()->image('pos-slip.jpg'),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('data.has_proof', true);
+
+        $payment = $invoice->payments()->sole();
+        Storage::disk('local')->assertExists($payment->proof_path);
+        $this->assertSame('pos-slip.jpg', $payment->proof_name);
     }
 
     public function test_customers_cannot_mark_their_own_invoice_paid_at_the_desk(): void

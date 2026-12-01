@@ -170,8 +170,22 @@ export async function declineBooking(reference: string, reason: string): Promise
 }
 
 /** The money is in the account: confirms the booking and sends the customer a receipt. */
-export async function approveBookingTransfer(reference: string, note: string): Promise<FormState> {
-  return adminCall(`/admin/bookings/${encodeURIComponent(reference)}/transfer/approve`, { note: note || null }, "Transfer approved. The booking is confirmed and the customer has their receipt.");
+/** `proof` is an optional receipt staff attach (e.g. the bank alert) when the customer didn't send one. */
+export async function approveBookingTransfer(reference: string, note: string, proof: File | null = null): Promise<FormState> {
+  const path = `/admin/bookings/${encodeURIComponent(reference)}/transfer/approve`;
+  const message = "Transfer approved. The booking is confirmed and the customer has their receipt.";
+  if (!proof) return adminCall(path, { note: note || null }, message);
+
+  const form = new FormData();
+  if (note) form.set("note", note);
+  form.set("proof", proof, proof.name);
+  try {
+    await apiUpload(path, form);
+  } catch (error) {
+    return toFormState(error);
+  }
+  refresh();
+  return { ok: true, message };
 }
 
 export async function rejectBookingTransfer(reference: string, reason: string): Promise<FormState> {

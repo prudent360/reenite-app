@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Check, ExternalLink, FileText, X } from "lucide-react";
 import { toast } from "sonner";
 import { approveTransfer, rejectTransfer } from "@/lib/actions/finance";
+import { OptionalReceipt } from "@/components/billing/optional-receipt";
 import type { Payment } from "@/lib/types";
 import { formatDate, formatDateTime, formatNaira } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -16,6 +17,7 @@ export function TransferReview({ payment }: { payment: Payment }) {
   const [mode, setMode] = useState<"idle" | "rejecting">("idle");
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
+  const [receipt, setReceipt] = useState<File | null>(null);
   const [pending, startTransition] = useTransition();
   const proofUrl = `/files/admin/payments/${payment.reference}/proof`;
   const isPdf = payment.proof_name?.toLowerCase().endsWith(".pdf");
@@ -23,7 +25,7 @@ export function TransferReview({ payment }: { payment: Payment }) {
   function approve() {
     if (!window.confirm(`Approve ${formatNaira(payment.amount)} from ${payment.customer?.name}? Only do this once you've seen the money in the account.`)) return;
     startTransition(async () => {
-      const result = await approveTransfer(payment.reference, note);
+      const result = await approveTransfer(payment.reference, note, payment.has_proof ? null : receipt);
       if (result.ok) toast.success(result.message);
       else toast.error(result.message ?? "Couldn't approve.");
     });
@@ -100,6 +102,7 @@ export function TransferReview({ payment }: { payment: Payment }) {
         ) : (
           <div className="space-y-3">
             <TextareaField label="Note (optional, internal)" name={`note-${payment.reference}`} rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
+            {!payment.has_proof && <OptionalReceipt name={`proof-${payment.reference}`} label="Attach a receipt" hint="The customer didn't send one. Add the bank alert or a screenshot for the records, if you like." onChange={setReceipt} />}
             <div className="flex flex-wrap gap-2">
               <Button onClick={approve} disabled={pending}>
                 {pending ? <DotLoader className="text-current" /> : <><Check className="size-4" /> Approve, money received</>}

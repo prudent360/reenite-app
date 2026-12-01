@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\Payment;
 use App\Models\Space;
 use App\Payments\PaymentService;
+use App\Uploads\UploadLimit;
 use App\Workspace\BookingService;
 use App\Workspace\SeatPlanner;
 use Carbon\CarbonImmutable;
@@ -136,8 +137,11 @@ class BookingController extends Controller
      */
     public function approveTransfer(Request $request, Booking $booking): BookingResource
     {
-        $validated = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
-        $this->payments->approveTransfer($this->pendingTransfer($booking), $request->user(), $validated['note'] ?? null);
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:500'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', UploadLimit::rule()],
+        ], ['proof.mimes' => 'Upload a photo (JPG, PNG, WebP) or PDF of the receipt.', 'proof.max' => UploadLimit::message('The file')]);
+        $this->payments->approveTransfer($this->pendingTransfer($booking), $request->user(), $validated['note'] ?? null, $request->file('proof'));
 
         return $this->show($booking->refresh());
     }
