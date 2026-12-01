@@ -15,9 +15,9 @@ use Illuminate\Validation\ValidationException;
 class Availability
 {
     /**
-     * Start times offered to customers, every half hour.
+     * Start times offered to customers, every quarter of an hour (2:00, 2:15, 2:30, 2:45).
      */
-    public const SLOT_MINUTES = 30;
+    public const SLOT_MINUTES = 15;
 
     public function __construct(private SeatPlanner $seatPlanner) {}
 

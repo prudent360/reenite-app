@@ -338,8 +338,9 @@ class BookingTest extends TestCase
         $starts = collect($this->getJson('/api/v1/workspace/spaces/meeting-room/availability?date=2026-11-03')->assertOk()->json('data.starts'));
 
         // Booked 10am to 12pm local with a 15 minute buffer either side, so an hour before
-        // 10am doesn't fit and the first free start is 12:30.
-        $this->assertSame(['time' => '12:30', 'max_minutes' => 450], $starts->first());
+        // 10am doesn't fit and the first free start is 12:15. Starts come every 15 minutes.
+        $this->assertSame(['time' => '12:15', 'max_minutes' => 465], $starts->first());
+        $this->assertSame(['12:15', '12:30', '12:45', '13:00'], $starts->take(4)->pluck('time')->all());
         $this->assertSame('19:00', $starts->last()['time']);
         $this->assertNull($starts->firstWhere('time', '09:00'));
     }

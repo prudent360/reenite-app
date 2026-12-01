@@ -379,7 +379,7 @@ export function BookForm({
                 )}
               </>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Start time">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6" role="radiogroup" aria-label="Start time">
                 {starts.map((start) => (
                   <button
                     key={start.time}

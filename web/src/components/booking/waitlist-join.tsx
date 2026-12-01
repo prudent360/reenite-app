@@ -40,7 +40,8 @@ export function WaitlistJoin({
 }) {
   const open = toMinutes(opens);
   const close = toMinutes(closes);
-  const options = Array.from({ length: Math.max(0, Math.floor((close - open) / 30) + 1) }, (_, index) => open + index * 30);
+  // Every 15 minutes, matching the start times the booking form offers.
+  const options = Array.from({ length: Math.max(0, Math.floor((close - open) / 15) + 1) }, (_, index) => open + index * 15);
   const [expanded, setExpanded] = useState(!compact);
   const [start, setStart] = useState(open);
   const [end, setEnd] = useState(Math.min(close, open + Math.max(60, durationMinutes)));
