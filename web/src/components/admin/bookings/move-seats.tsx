@@ -7,6 +7,7 @@ import { DotLoader } from "@/components/ui/loader";
 import { getBookingSeats, moveBookingSeats } from "@/lib/actions/bookings";
 import type { Booking, SeatMap } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { FloorPlan, usesFloorPlan } from "@/components/booking/floor-plan";
 
 /** The booking's seats, with a way for staff to move it to other seats that are free at that time. */
 export function MoveSeats({ booking, canMove }: { booking: Booking; canMove: boolean }) {
@@ -58,30 +59,34 @@ export function MoveSeats({ booking, canMove }: { booking: Booking; canMove: boo
   return (
     <div className="space-y-3">
       <p className="text-muted">
-        Choose {booking.seats} {booking.seats === 1 ? "seat" : "seats"}. Taken seats are crossed out.
+        Choose {booking.seats} {booking.seats === 1 ? "seat" : "seats"}. Seats already taken at that time can&apos;t be chosen.
       </p>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {map.seats.map((seat) => {
-          const isPicked = picked.includes(seat.id);
-          return (
-            <button
-              key={seat.id}
-              type="button"
-              aria-pressed={isPicked}
-              disabled={!seat.available}
-              onClick={() => toggle(seat.id)}
-              className={cn(
-                "rounded-lg border px-2 py-2 text-xs font-semibold transition",
-                !seat.available && "cursor-not-allowed border-dashed bg-surface-muted text-muted line-through",
-                seat.available && !isPicked && "border-border hover:border-brand-500",
-                isPicked && "border-brand-500 bg-brand-500 text-white",
-              )}
-            >
-              {seat.label}
-            </button>
-          );
-        })}
-      </div>
+      {usesFloorPlan(map.seats) ? (
+        <FloorPlan seats={map.seats} picked={picked} onToggle={toggle} />
+      ) : (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {map.seats.map((seat) => {
+            const isPicked = picked.includes(seat.id);
+            return (
+              <button
+                key={seat.id}
+                type="button"
+                aria-pressed={isPicked}
+                disabled={!seat.available}
+                onClick={() => toggle(seat.id)}
+                className={cn(
+                  "rounded-lg border px-2 py-2 text-xs font-semibold transition",
+                  !seat.available && "cursor-not-allowed border-dashed bg-surface-muted text-muted line-through",
+                  seat.available && !isPicked && "border-border hover:border-brand-500",
+                  isPicked && "border-brand-500 bg-brand-500 text-white",
+                )}
+              >
+                {seat.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="flex gap-2">
         <Button size="sm" onClick={save} disabled={saving || picked.length !== booking.seats}>
           {saving ? <DotLoader className="text-current" label="Saving" /> : "Save seats"}

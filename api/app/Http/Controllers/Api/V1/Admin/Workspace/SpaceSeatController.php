@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\SpaceSeatResource;
 use App\Models\Space;
 use App\Models\SpaceSeat;
+use App\Workspace\FloorPlan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -52,6 +53,41 @@ class SpaceSeatController extends Controller
         ])));
 
         return SpaceSeatResource::collection($created)->response()->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /**
+     * Sets the space up with the workspace floor plan's 22 seats (A01 to C06). Seats it already
+     * has with those names are kept and put in the right zone; other seats are left alone.
+     */
+    public function floorPlan(Space $space): JsonResponse
+    {
+        $space->loadMissing('type');
+        abort_unless($space->isShared(), 422, 'Seats can only be added to shared spaces such as hot desks.');
+
+        $existing = $space->seats()->get()->keyBy(fn (SpaceSeat $seat) => mb_strtoupper($seat->label));
+        $order = 0;
+        $added = 0;
+        DB::transaction(function () use ($space, $existing, &$order, &$added) {
+            foreach (FloorPlan::seats() as $label => $zone) {
+                $order++;
+                if ($seat = $existing->get($label)) {
+                    $seat->update(['zone' => $zone, 'sort_order' => $order, 'is_active' => true]);
+                } else {
+                    $space->seats()->create(['label' => $label, 'zone' => $zone, 'sort_order' => $order]);
+                    $added++;
+                }
+            }
+        });
+
+        $count = count(FloorPlan::seats());
+        if ($space->capacity < $count) {
+            $space->update(['capacity' => $count]);
+        }
+
+        return response()->json([
+            'data' => SpaceSeatResource::collection($space->seats()->withCount('bookings')->orderBy('sort_order')->orderBy('id')->get()),
+            'message' => $added > 0 ? "Floor plan set up: {$added} seats added." : 'Floor plan seats are up to date.',
+        ]);
     }
 
     public function update(Request $request, Space $space, SpaceSeat $seat): SpaceSeatResource

@@ -2,6 +2,7 @@
 
 namespace App\Workspace;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Space;
 use App\Models\SpaceSeat;
@@ -29,18 +30,22 @@ class SeatPlanner
     }
 
     /**
-     * Every active seat with whether it's free for the whole of the given time.
+     * Every active seat with whether it's free for the whole of the given time. A seat that isn't
+     * free is `booked` (paid and confirmed) or `reserved` (held for someone paying or awaiting
+     * approval, so it may still free up).
      *
-     * @return array{seats: list<array{id: int, label: string, zone: string|null, available: bool}>, free: int}
+     * @return array{seats: list<array{id: int, label: string, zone: string|null, available: bool, status: 'available'|'booked'|'reserved'}>, free: int}
      */
     public function seatMap(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, ?int $ignoreBookingId = null): array
     {
         $taken = $this->takenSeatIds($space, $startsAt, $endsAt, $ignoreBookingId);
+        $booked = $this->takenSeatIds($space, $startsAt, $endsAt, $ignoreBookingId, confirmedOnly: true);
         $seats = $this->activeSeats($space)->map(fn (SpaceSeat $seat) => [
             'id' => $seat->id,
             'label' => $seat->label,
             'zone' => $seat->zone,
             'available' => ! $taken->contains($seat->id),
+            'status' => $booked->contains($seat->id) ? 'booked' : ($taken->contains($seat->id) ? 'reserved' : 'available'),
         ])->values()->all();
 
         return ['seats' => $seats, 'free' => $this->freeCount($space, $startsAt, $endsAt, $ignoreBookingId)];
@@ -178,13 +183,17 @@ class SeatPlanner
     /**
      * @return Collection<int, int>
      */
-    private function takenSeatIds(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, ?int $ignoreBookingId): Collection
+    /**
+     * Seats held by overlapping bookings; `confirmedOnly` limits it to paid, confirmed ones.
+     */
+    private function takenSeatIds(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, ?int $ignoreBookingId, bool $confirmedOnly = false): Collection
     {
         return SpaceSeat::query()
             ->where('space_id', $space->id)
             ->whereHas('bookings', fn ($bookings) => $bookings
                 ->when($ignoreBookingId, fn ($query) => $query->whereKeyNot($ignoreBookingId))
                 ->occupying()
+                ->when($confirmedOnly, fn ($query) => $query->whereIn('status', [BookingStatus::Confirmed->value, BookingStatus::CheckedIn->value]))
                 ->overlapping($startsAt, $endsAt))
             ->pluck('id');
     }

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { TextField } from "@/components/ui/form";
 import { DotLoader } from "@/components/ui/loader";
-import { addSpaceSeats, deleteSpaceSeat, updateSpaceSeat } from "@/lib/actions/workspace";
+import { addSpaceSeats, setUpFloorPlanSeats, deleteSpaceSeat, updateSpaceSeat } from "@/lib/actions/workspace";
 import type { FormState, Space, SpaceSeat } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,7 @@ const firstError = (result: FormState, fallback: string) => Object.values(result
 export function SeatManager({ space, seats }: { space: Space; seats: SpaceSeat[] }) {
   const [adding, setAdding] = useState({ prefix: "Desk", count: "10", zone: "" });
   const [pending, startTransition] = useTransition();
+  const [planning, startPlanning] = useTransition();
   const active = seats.filter((seat) => seat.is_active).length;
 
   function add(event: React.FormEvent) {
@@ -41,6 +42,28 @@ export function SeatManager({ space, seats }: { space: Space; seats: SpaceSeat[]
             : `${active} of ${seats.length} seats open. Customers pick from the open ones, or take any free seat.${active < space.capacity ? ` Bookings are limited to ${active} people at a time, below the capacity of ${space.capacity}.` : ""}`
         }
       />
+      <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">Workspace seating plan</p>
+          <p className="text-[13px] text-muted">
+            Adds the 22 seats from the seating plan: A01 to A08 (wall workstation), B01 to B08 (shared tables) and C01 to C06 (meeting and lounge). Customers then pick on a drawing of the room.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          className="shrink-0"
+          disabled={planning}
+          onClick={() =>
+            startPlanning(async () => {
+              const result = await setUpFloorPlanSeats(space.id);
+              if (result.ok) toast.success(result.message);
+              else toast.error(firstError(result, "We couldn't set up the floor plan."));
+            })
+          }
+        >
+          {planning ? <DotLoader className="text-current" label="Setting up" /> : "Set up from floor plan"}
+        </Button>
+      </div>
       <form onSubmit={add} className="grid gap-3 border-b border-border p-5 sm:grid-cols-[1fr_90px_1fr_auto] sm:items-end sm:p-6">
         <TextField label="Name" name="prefix" value={adding.prefix} onChange={(event) => setAdding((value) => ({ ...value, prefix: event.target.value }))} hint="Numbered after this" required />
         <TextField label="How many" name="count" type="number" min={1} max={200} value={adding.count} onChange={(event) => setAdding((value) => ({ ...value, count: event.target.value }))} hint="Up to 200" required />

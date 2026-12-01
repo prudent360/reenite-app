@@ -78,6 +78,19 @@ export async function removeSpacePhoto(spaceId: number): Promise<FormState> {
 
 /* ---------- Seats (hot desks) ---------- */
 
+/** Creates the seating plan's 22 seats (A01 to C06) in their zones, keeping any already set up. */
+export async function setUpFloorPlanSeats(spaceId: number): Promise<FormState> {
+  let message: string;
+  try {
+    ({ message } = await api<{ message: string }>(`/admin/workspace/spaces/${spaceId}/seats/floor-plan`, { method: "POST" }));
+  } catch (error) {
+    return toFormState(error);
+  }
+  updateTag(WORKSPACE_TAG);
+  refresh();
+  return { ok: true, message };
+}
+
 /** Adds a run of numbered seats, e.g. "Desk" × 10 gives Desk 1 to Desk 10 (or carries on from the last number). */
 export async function addSpaceSeats(spaceId: number, input: { prefix: string; count: number; zone: string }): Promise<FormState> {
   try {

@@ -9,6 +9,7 @@ import { Alert, Card, CardHeader } from "@/components/ui/card";
 import { TextField, TextareaField } from "@/components/ui/form";
 import { DotLoader } from "@/components/ui/loader";
 import { WaitlistJoin } from "@/components/booking/waitlist-join";
+import { FloorPlan, SeatLegend, seatState, usesFloorPlan } from "@/components/booking/floor-plan";
 import { createBooking, getAvailability, getQuote, getSeatMap, type BookingInput } from "@/lib/actions/bookings";
 import { bookingToday, formatWhen, type BookingPreset } from "@/lib/booking-format";
 import type { BookingQuote, DayAvailability, RateUnit, SeatMap, Space, User } from "@/lib/types";
@@ -456,6 +457,8 @@ export function BookForm({
 
   function seatPicker() {
     const zones = Array.from(new Set((shownSeatMap?.seats ?? []).map((seat) => seat.zone ?? "")));
+    // Seats named like the seating plan (A01 to C06) are shown on a drawing of the room.
+    const floorPlan = usesFloorPlan(shownSeatMap?.seats ?? []);
     const toggle = (id: number) =>
       setPickedSeats(() => {
         if (validPicks.includes(id)) return validPicks.filter((picked) => picked !== id);
@@ -497,36 +500,47 @@ export function BookForm({
 
               {choosing && (
                 <div className={cn("space-y-4 transition-opacity", loadingSeats && "opacity-60")}>
-                  {zones.map((zone) => (
-                    <div key={zone || "seats"}>
-                      {zones.length > 1 && <p className="mb-2 text-xs font-semibold text-muted">{zone || "Other seats"}</p>}
-                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                        {(shownSeatMap?.seats ?? [])
-                          .filter((seat) => (seat.zone ?? "") === zone)
-                          .map((seat) => {
-                            const picked = validPicks.includes(seat.id);
-                            return (
-                              <button
-                                key={seat.id}
-                                type="button"
-                                aria-pressed={picked}
-                                disabled={!seat.available}
-                                onClick={() => toggle(seat.id)}
-                                className={cn(
-                                  "rounded-xl border px-2 py-2.5 text-sm font-semibold transition",
-                                  !seat.available && "cursor-not-allowed border-dashed border-border bg-surface-muted text-muted line-through",
-                                  seat.available && !picked && "border-border bg-surface text-foreground hover:border-brand-500",
-                                  picked && "border-brand-500 bg-brand-500 text-white",
-                                )}
-                              >
-                                {seat.label}
-                                <span className="sr-only">{seat.available ? (picked ? ", chosen" : ", free") : ", taken"}</span>
-                              </button>
-                            );
-                          })}
-                      </div>
-                    </div>
-                  ))}
+                  {floorPlan ? (
+                    <FloorPlan seats={shownSeatMap?.seats ?? []} picked={validPicks} onToggle={toggle} />
+                  ) : (
+                    <>
+                      {zones.map((zone) => (
+                        <div key={zone || "seats"}>
+                          {zones.length > 1 && <p className="mb-2 text-xs font-semibold text-muted">{zone || "Other seats"}</p>}
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                            {(shownSeatMap?.seats ?? [])
+                              .filter((seat) => (seat.zone ?? "") === zone)
+                              .map((seat) => {
+                                const picked = validPicks.includes(seat.id);
+                                return (
+                                  <button
+                                    key={seat.id}
+                                    type="button"
+                                    aria-pressed={picked}
+                                    disabled={!seat.available}
+                                    onClick={() => toggle(seat.id)}
+                                    className={cn(
+                                      "rounded-xl border px-2 py-2.5 text-sm font-semibold text-white transition",
+                                      {
+                                        available: "border-[#24456b] bg-[#2f5480] hover:brightness-110",
+                                        selected: "border-[#3f8a58] bg-[#4f9e68]",
+                                        booked: "cursor-not-allowed border-[#b9b9b9] bg-[#cbcbcb] text-[#6b6b6b]",
+                                        reserved: "cursor-not-allowed border-[#cf9443] bg-[#e2a853]",
+                                        unused: "cursor-not-allowed bg-surface-muted text-muted",
+                                      }[seatState(seat, picked)],
+                                    )}
+                                  >
+                                    {seat.label}
+                                    <span className="sr-only">{picked ? ", chosen" : seat.available ? ", free" : seat.status === "booked" ? ", booked" : ", reserved"}</span>
+                                  </button>
+                                );
+                              })}
+                          </div>
+                        </div>
+                      ))}
+                      <SeatLegend />
+                    </>
+                  )}
                   <p className={cn("text-[13px]", seatsMissing > 0 ? "text-muted" : "text-success")}>
                     {seatsMissing > 0
                       ? `Choose ${seatsMissing} more ${seatsMissing === 1 ? "seat" : "seats"}${seats > 1 ? `, one for each person` : ""}.`

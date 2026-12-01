@@ -517,7 +517,7 @@ export type WorkspaceCatalogue = { locations: Location[]; pass_plans: PassPlan[]
 export type SpaceSeat = { id: number; space_id: number; label: string; zone: string | null; is_active: boolean; sort_order: number; bookings_count?: number };
 
 /** Seats for one time window. `free` is null when the space has no named seats. */
-export type SeatMap = { seats: { id: number; label: string; zone: string | null; available: boolean }[]; free: number | null; current?: number[] };
+export type SeatMap = { seats: { id: number; label: string; zone: string | null; available: boolean; status?: "available" | "booked" | "reserved" }[]; free: number | null; current?: number[] };
 
 export type DayAvailability = {
   date: string;

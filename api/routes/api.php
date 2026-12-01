@@ -326,6 +326,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::apiResource('spaces', SpaceController::class);
                 Route::post('spaces/{space}/photo', [SpaceController::class, 'photo'])->name('spaces.photo');
                 Route::delete('spaces/{space}/photo', [SpaceController::class, 'removePhoto'])->name('spaces.photo.destroy');
+                Route::post('spaces/{space}/seats/floor-plan', [SpaceSeatController::class, 'floorPlan'])->name('spaces.seats.floor-plan');
                 Route::apiResource('spaces.seats', SpaceSeatController::class)->except('show')->scoped();
                 Route::apiResource('addons', AddonController::class)->except('show');
                 Route::apiResource('closures', BlackoutDateController::class)->except('show')->parameters(['closures' => 'closure']);

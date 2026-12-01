@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Workspace;
 
+use App\Enums\BookingStatus;
 use App\Enums\Role;
 use App\Models\Booking;
 use App\Models\CancellationPolicy;
@@ -117,6 +118,22 @@ class SeatSelectionTest extends TestCase
         $this->deleteJson("/api/v1/admin/workspace/spaces/{$this->desk->id}/seats/{$second->id}")->assertNoContent();
     }
 
+    public function test_admins_set_up_the_floor_plan_seats_in_one_go(): void
+    {
+        $this->signIn($this->manager)->postJson("/api/v1/admin/workspace/spaces/{$this->room->id}/seats/floor-plan")->assertUnprocessable();
+
+        $this->desk->seats()->create(['label' => 'B03', 'zone' => 'Old zone']);
+        $this->signIn($this->manager)->postJson("/api/v1/admin/workspace/spaces/{$this->desk->id}/seats/floor-plan")
+            ->assertOk()
+            ->assertJsonPath('message', 'Floor plan set up: 21 seats added.')
+            ->assertJsonCount(22, 'data');
+
+        $this->assertSame('Zone B: Shared tables', $this->desk->seats()->where('label', 'B03')->value('zone'));
+        $this->assertGreaterThanOrEqual(22, $this->desk->fresh()->capacity);
+        $this->signIn($this->manager)->postJson("/api/v1/admin/workspace/spaces/{$this->desk->id}/seats/floor-plan")
+            ->assertJsonPath('message', 'Floor plan seats are up to date.');
+    }
+
     public function test_seats_belong_to_their_own_space_in_admin_urls(): void
     {
         [$first] = $this->seats();
@@ -135,8 +152,15 @@ class SeatSelectionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.free', 1)
             ->assertJsonCount(2, 'data.seats')
-            ->assertJsonPath('data.seats.0', ['id' => $first->id, 'label' => 'Desk 1', 'zone' => 'Window', 'available' => false])
-            ->assertJsonPath('data.seats.1.available', true);
+            // Waiting for payment, so held for them (reserved) rather than booked.
+            ->assertJsonPath('data.seats.0', ['id' => $first->id, 'label' => 'Desk 1', 'zone' => 'Window', 'available' => false, 'status' => 'reserved'])
+            ->assertJsonPath('data.seats.1.available', true)
+            ->assertJsonPath('data.seats.1.status', 'available');
+
+        // Once paid, the seat shows as booked.
+        Booking::where('space_id', $this->desk->id)->firstOrFail()->update(['status' => BookingStatus::Confirmed, 'hold_expires_at' => null]);
+        $this->getJson('/api/v1/workspace/spaces/hot-desk/seats?date=2026-11-03&start_time=11:00&rate_unit=hour&quantity=1')
+            ->assertJsonPath('data.seats.0.status', 'booked');
 
         // Later the same day, both are free again.
         $this->getJson('/api/v1/workspace/spaces/hot-desk/seats?date=2026-11-03&start_time=14:00&rate_unit=hour&quantity=1')
