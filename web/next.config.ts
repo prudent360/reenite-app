@@ -50,10 +50,22 @@ const wordpressRedirects: Record<string, string> = {
   "/wp-admin/:path*": "/login",
 };
 
+/**
+ * book.reenite.com was the separate booking site. Its domain is added to this Vercel project, and
+ * every address on it goes permanently to the same kind of page on reenite.com: sign-in and
+ * registration to ours, everything else to booking.
+ */
+const OLD_BOOKING_HOST = "book.reenite.com";
+const oldBookingSiteRedirects = [
+  { source: "/login", destination: "https://reenite.com/login" },
+  { source: "/register", destination: "https://reenite.com/register" },
+  { source: "/:path*", destination: "https://reenite.com/book" },
+].map((rule) => ({ ...rule, has: [{ type: "host" as const, value: OLD_BOOKING_HOST }], permanent: true }));
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   async redirects() {
-    return Object.entries(wordpressRedirects).map(([source, destination]) => ({ source, destination, permanent: true }));
+    return [...oldBookingSiteRedirects, ...Object.entries(wordpressRedirects).map(([source, destination]) => ({ source, destination, permanent: true }))];
   },
   images: {
     remotePatterns: [

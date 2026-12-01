@@ -7,7 +7,8 @@ import type { BookingSettings, WorkspaceCatalogue, WorkspaceTour } from "./types
 export const BOOKING_SETTINGS_TAG = "booking-settings";
 export const WORKSPACE_TAG = "workspace";
 
-const fallback: BookingSettings = { destination: "external", external_url: "https://book.reenite.com" };
+// If the API can't be reached, book here: book.reenite.com now redirects to this site, so sending people there would loop.
+const fallback: BookingSettings = { destination: "internal", external_url: "https://book.reenite.com" };
 
 /**
  * Where "Book a space" goes: this site (`/book`) or the separate booking site. Cached and
