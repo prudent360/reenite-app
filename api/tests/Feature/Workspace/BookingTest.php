@@ -386,6 +386,26 @@ class BookingTest extends TestCase
             ->assertJsonPath('message', 'The customer has already sent details of a bank transfer for this. Check and approve that transfer instead.');
     }
 
+    public function test_walk_ins_can_start_in_the_current_slot_when_no_notice_is_needed(): void
+    {
+        // 2:36pm in Uyo on Monday 2 November.
+        $this->travelTo('2026-11-02 13:36:00');
+        $this->desk->update(['min_notice_minutes' => 0]);
+
+        $starts = collect($this->getJson('/api/v1/workspace/spaces/hot-desk/availability?date=2026-11-02')->assertOk()->json('data.starts'))->pluck('time');
+        $this->assertSame(['14:30', '14:45', '15:00'], $starts->take(3)->all());
+
+        $this->signIn(User::factory()->create())
+            ->postJson('/api/v1/bookings', ['space' => 'hot-desk', 'date' => '2026-11-02', 'start_time' => '14:30', 'rate_unit' => 'hour', 'quantity' => 1, 'seats' => 1])
+            ->assertCreated();
+        $this->signIn(User::factory()->create())
+            ->postJson('/api/v1/bookings', ['space' => 'hot-desk', 'date' => '2026-11-02', 'start_time' => '14:15', 'rate_unit' => 'hour', 'quantity' => 1, 'seats' => 1])
+            ->assertJsonValidationErrors(['start_time' => 'That time has already passed.']);
+
+        // A space that needs notice still does: 2 hours ahead of 2:36pm is 4:45pm at the earliest.
+        $this->assertSame('16:45', $this->getJson('/api/v1/workspace/spaces/meeting-room/availability?date=2026-11-02')->json('data.starts.0.time'));
+    }
+
     public function test_unpaid_holds_expire_and_free_the_slot(): void
     {
         $this->signIn(User::factory()->create())->postJson('/api/v1/bookings', $this->roomBooking())->assertCreated();

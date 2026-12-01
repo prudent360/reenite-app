@@ -84,7 +84,8 @@ class WorkspaceSeeder extends Seeder
                 'capacity' => $capacity,
                 'min_duration_minutes' => 60,
                 'buffer_minutes' => $type === 'event-space' ? 60 : ($type === 'hot-desk' ? 0 : 15),
-                'min_notice_minutes' => $type === 'event-space' ? 1440 : 60,
+                // Desks, offices, the meeting room and studio take walk-ins; event halls need a day's notice.
+                'min_notice_minutes' => $type === 'event-space' ? 1440 : 0,
                 'advance_booking_days' => $type === 'event-space' ? 365 : 90,
                 'sort_order' => $index,
             ]);

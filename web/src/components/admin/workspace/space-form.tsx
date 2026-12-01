@@ -36,7 +36,7 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
     min_duration_minutes: String(space?.min_duration_minutes ?? 60),
     max_duration_minutes: space?.max_duration_minutes ? String(space.max_duration_minutes) : "",
     buffer_minutes: String(space?.buffer_minutes ?? 15),
-    min_notice_minutes: String(space?.min_notice_minutes ?? 60),
+    min_notice_minutes: String(space?.min_notice_minutes ?? 0),
     advance_booking_days: String(space?.advance_booking_days ?? 90),
     sort_order: String(space?.sort_order ?? 0),
     is_active: space?.is_active ?? true,
@@ -214,7 +214,7 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
                 </option>
               ))}
             </SelectField>
-            <SelectField label="Book at least" name="min_notice_minutes" value={form.min_notice_minutes} onChange={set("min_notice_minutes")} error={error("min_notice_minutes")} hint="How far ahead customers must book.">
+            <SelectField label="Book at least" name="min_notice_minutes" value={form.min_notice_minutes} onChange={set("min_notice_minutes")} error={error("min_notice_minutes")} hint="How far ahead customers must book. With Any time, walk-ins can start in the current 15 minutes.">
               {[0, 30, 60, 120, 1440, 2880, 10080].map((minutes) => (
                 <option key={minutes} value={minutes}>
                   {minutes === 0 ? "Any time" : `${formatMinutes(minutes)} ahead`}

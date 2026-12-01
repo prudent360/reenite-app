@@ -87,7 +87,7 @@ class Availability
         if ($seats < 1 || $seats > $space->capacity) {
             $fail('seats', "{$space->name} fits up to {$space->capacity} ".($space->capacity === 1 ? 'person' : 'people').'.');
         }
-        if ($startsAt->lessThan(now()->addMinutes($space->min_notice_minutes ?? 0))) {
+        if ($startsAt->lessThan($this->earliestStart($space))) {
             $fail('start_time', $space->min_notice_minutes
                 ? 'Please book at least '.$this->describeMinutes($space->min_notice_minutes).' ahead.'
                 : 'That time has already passed.');
@@ -199,7 +199,7 @@ class Availability
             return ['closed' => true, 'reason' => $closure->reason ? "Closed: {$closure->reason}." : 'Closed that day.', 'starts' => []] + $result;
         }
 
-        $earliest = now()->addMinutes($space->min_notice_minutes ?? 0);
+        $earliest = $this->earliestStart($space);
         $minimum = max(self::SLOT_MINUTES, (int) ($space->min_duration_minutes ?? 60));
         $maximum = $space->max_duration_minutes ?: PHP_INT_MAX;
 
@@ -242,6 +242,22 @@ class Availability
         }
 
         return $result;
+    }
+
+    /**
+     * The earliest time a booking can start. With no minimum notice, someone walking in can take
+     * the slot already under way (at 2:36 they can start at 2:30) rather than wait for the next one.
+     */
+    public function earliestStart(Space $space): CarbonImmutable
+    {
+        $notice = (int) ($space->min_notice_minutes ?? 0);
+        if ($notice > 0) {
+            return now()->toImmutable()->addMinutes($notice);
+        }
+
+        $local = now()->toImmutable()->setTimezone($this->timezone($space))->startOfMinute();
+
+        return $local->subMinutes($local->minute % self::SLOT_MINUTES)->utc();
     }
 
     public function timezone(Space $space): string
