@@ -1010,7 +1010,7 @@ async function LibrarySection() {
       <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
         <div
           data-reveal=""
-          className="grid items-center gap-10 overflow-hidden rounded-[18px] border border-border bg-surface-muted p-8 sm:p-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-6 lg:py-14"
+          className="grid items-center gap-10 overflow-hidden rounded-[18px] border border-border bg-[#f8fafc] p-8 sm:p-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-6 lg:py-14 dark:bg-surface-muted"
         >
           <div>
             <span className="flex size-14 items-center justify-center rounded-md bg-brand-500 text-white">
@@ -1035,13 +1035,14 @@ async function LibrarySection() {
             </ButtonLink>
           </div>
 
-          <div className="relative mx-auto aspect-[3/2] w-full max-w-xl">
+          {/* The photo's background is #f8fafc, the same as the card in light mode; in dark mode it sits on a light panel. */}
+          <div className="relative mx-auto aspect-[1152/682] w-full max-w-xl overflow-hidden dark:rounded-2xl dark:bg-[#f8fafc]">
             <Image
               src="/images/home/library-books.png"
               alt="A fan of books from the Reenite library, including Sell Like Crazy and The Intelligent Investor"
               fill
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="object-contain drop-shadow-xl"
+              sizes="(min-width: 1024px) 576px, 100vw"
+              className="object-contain"
             />
           </div>
         </div>
