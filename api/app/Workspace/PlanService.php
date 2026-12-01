@@ -3,8 +3,10 @@
 namespace App\Workspace;
 
 use App\Enums\EmailTemplateKey;
+use App\Enums\InvoiceStatus;
 use App\Models\CustomerMembership;
 use App\Models\CustomerPass;
+use App\Models\Invoice;
 use App\Models\MembershipPlan;
 use App\Models\PassPlan;
 use App\Models\User;
@@ -18,6 +20,9 @@ use Illuminate\Support\Facades\DB;
  */
 class PlanService
 {
+    /** Days an unpaid new purchase waits before it's called off. */
+    public const ABANDON_DAYS = 7;
+
     public function __construct(private InvoiceService $invoices, private BookingService $bookings, private MailboxService $mailboxes) {}
 
     /**
@@ -31,6 +36,11 @@ class PlanService
         }
         abort_unless($plan->is_active, 422, 'This pass is not available right now.');
         $plan->loadMissing('spaceTypes');
+
+        // Buying the same pass again while one is waiting for payment carries on with that one.
+        if (! $renewalOf && ($waiting = $this->waitingPurchase(CustomerPass::class, 'pass_plan_id', $customer, $plan->id))) {
+            return $waiting;
+        }
 
         return DB::transaction(function () use ($customer, $plan, $renewalOf) {
             $pass = CustomerPass::create([
@@ -62,6 +72,11 @@ class PlanService
             $this->bookings->assertOpen();
         }
         abort_unless($plan->is_active, 422, 'This membership is not available right now.');
+
+        // Buying the same membership again while one is waiting for payment carries on with that one.
+        if (! $renewalOf && ($waiting = $this->waitingPurchase(CustomerMembership::class, 'membership_plan_id', $customer, $plan->id))) {
+            return $waiting;
+        }
 
         return DB::transaction(function () use ($customer, $plan, $renewalOf) {
             $membership = CustomerMembership::create([
@@ -118,6 +133,79 @@ class PlanService
     /**
      * Ends passes and memberships whose period is over.
      */
+    /**
+     * The customer's unpaid purchase of this plan, if one is waiting (not a renewal, nothing paid).
+     *
+     * @param  class-string<CustomerPass>|class-string<CustomerMembership>  $model
+     */
+    private function waitingPurchase(string $model, string $planColumn, User $customer, int $planId): CustomerPass|CustomerMembership|null
+    {
+        return $model::query()
+            ->where('user_id', $customer->id)
+            ->where($planColumn, $planId)
+            ->where('status', CustomerPass::PENDING)
+            ->whereNull('renewal_of_id')
+            ->whereHas('invoice', fn ($invoice) => $invoice->where('status', InvoiceStatus::Unpaid->value)->where('amount_paid', 0))
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Whether the customer can call off this unpaid purchase themselves (not a staff-raised invoice,
+     * not a renewal, nothing paid and no transfer being checked).
+     */
+    public function canCancel(Invoice $invoice): bool
+    {
+        $plan = $invoice->source;
+
+        return ($plan instanceof CustomerPass || $plan instanceof CustomerMembership)
+            && $plan->status === CustomerPass::PENDING
+            && $plan->renewal_of_id === null
+            && $invoice->status === InvoiceStatus::Unpaid
+            && $invoice->amount_paid === 0
+            && ! $invoice->hasPendingTransfer();
+    }
+
+    /**
+     * Calls off an unpaid pass or membership purchase: the plan is cancelled and its invoice voided.
+     */
+    public function cancelUnpaid(Invoice $invoice): void
+    {
+        abort_unless($this->canCancel($invoice), 422, "This invoice can't be cancelled. Please contact us if you think it's wrong.");
+
+        DB::transaction(function () use ($invoice) {
+            $invoice->source->update(['status' => CustomerPass::CANCELLED]);
+            $invoice->update(['status' => InvoiceStatus::Void, 'voided_at' => now()]);
+        });
+    }
+
+    /**
+     * New pass and membership purchases still unpaid after a week are called off, so a checkout
+     * someone walked away from doesn't sit in their billing as owed forever.
+     */
+    public function abandonUnpaidPurchases(): int
+    {
+        $count = 0;
+        foreach ([CustomerPass::class, CustomerMembership::class] as $model) {
+            $model::query()
+                ->where('status', CustomerPass::PENDING)
+                ->whereNull('renewal_of_id')
+                ->where('created_at', '<=', now()->subDays(self::ABANDON_DAYS))
+                ->with('invoice')
+                ->chunkById(100, function ($plans) use (&$count) {
+                    foreach ($plans as $plan) {
+                        if (! $plan->invoice || ! $this->canCancel($plan->invoice->setRelation('source', $plan))) {
+                            continue;
+                        }
+                        $this->cancelUnpaid($plan->invoice);
+                        $count++;
+                    }
+                });
+        }
+
+        return $count;
+    }
+
     public function expireEnded(): int
     {
         return CustomerPass::where('status', CustomerPass::ACTIVE)->where('ends_at', '<=', now())->update(['status' => CustomerPass::EXPIRED, 'updated_at' => now()])

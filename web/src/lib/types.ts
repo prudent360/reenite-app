@@ -277,6 +277,8 @@ export type Invoice = {
   /** A pass or membership invoice: paying by card can set up automatic renewal. */
   for_plan?: boolean;
   has_pending_transfer?: boolean;
+  /** A pass or membership the customer started buying and can call off themselves. */
+  can_cancel?: boolean;
   due_at: string | null;
   is_overdue: boolean;
   paid_at: string | null;

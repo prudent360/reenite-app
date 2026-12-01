@@ -1,3 +1,4 @@
+import { CancelPlanInvoice } from "@/components/billing/cancel-plan-invoice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -107,6 +108,7 @@ async function InvoiceView({ id }: { id: string }) {
             </Alert>
           )}
           {options && <PayPanel invoice={invoice} options={options} atDesk={Boolean(viewer.signed_in_by)} />}
+          {invoice.can_cancel && <CancelPlanInvoice invoiceId={invoice.id} />}
         </div>
       </div>
     </>

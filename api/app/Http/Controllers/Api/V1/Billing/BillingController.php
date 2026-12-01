@@ -16,6 +16,7 @@ use App\Support\Impersonation;
 use App\Support\Money;
 use App\Support\Settings;
 use App\Uploads\UploadLimit;
+use App\Workspace\PlanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -69,7 +70,18 @@ class BillingController extends Controller
     {
         $this->authorizeOwner($request, $invoice->user_id);
 
-        return new InvoiceResource($invoice->load(['items', 'payments']));
+        return new InvoiceResource($invoice->load(['items', 'payments', 'source']));
+    }
+
+    /**
+     * The customer calls off a pass or membership they started buying but don't want.
+     */
+    public function cancelInvoice(Request $request, Invoice $invoice, PlanService $plans): InvoiceResource
+    {
+        $this->authorizeOwner($request, $invoice->user_id);
+        $plans->cancelUnpaid($invoice->load(['source', 'payments']));
+
+        return (new InvoiceResource($invoice->refresh()->load(['items', 'payments', 'source'])))->additional(['message' => 'Cancelled. There is nothing to pay.']);
     }
 
     /**

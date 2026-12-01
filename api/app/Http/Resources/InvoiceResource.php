@@ -6,6 +6,7 @@ use App\Models\CustomerMembership;
 use App\Models\CustomerPass;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Workspace\PlanService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -38,6 +39,8 @@ class InvoiceResource extends JsonResource
             'is_payable' => $this->isPayable(),
             // A pass or membership, which can renew automatically on a saved card.
             'for_plan' => in_array($this->source_type, [CustomerPass::class, CustomerMembership::class], true),
+            // A pass or membership the customer started buying and can call off themselves.
+            'can_cancel' => $this->when($this->relationLoaded('source'), fn () => app(PlanService::class)->canCancel($this->resource)),
             'has_pending_transfer' => $this->whenLoaded('payments', fn () => $this->payments->contains(
                 fn ($payment) => $payment->isBankTransfer() && $payment->status->value === 'awaiting_review',
             )),

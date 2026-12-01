@@ -125,3 +125,14 @@ export async function renewPlan(kind: "passes" | "memberships", id: number): Pro
     return toFormState(error);
   }
 }
+
+/** Calls off a pass or membership the customer started buying but no longer wants. */
+export async function cancelPlanInvoice(invoiceId: number): Promise<FormState> {
+  try {
+    const { message } = await api<{ message: string }>(`/billing/invoices/${invoiceId}/cancel`, { method: "POST" });
+    refresh();
+    return { ok: true, message };
+  } catch (error) {
+    return toFormState(error);
+  }
+}

@@ -254,6 +254,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::delete('invoices/{invoice}/coupon', [BillingController::class, 'removeCoupon'])->middleware('throttle:10,1')->name('invoices.coupon.destroy');
             Route::post('invoices/{invoice}/pay', [BillingController::class, 'pay'])->middleware('throttle:10,1')->name('invoices.pay');
             Route::post('invoices/{invoice}/bank-transfer', [BillingController::class, 'bankTransfer'])->middleware('throttle:5,1')->name('invoices.bank-transfer');
+            Route::post('invoices/{invoice}/cancel', [BillingController::class, 'cancelInvoice'])->middleware('throttle:10,1')->name('invoices.cancel');
             Route::post('invoices/{invoice}/desk-payment', [BillingController::class, 'deskPayment'])->middleware('throttle:10,1')->name('invoices.desk-payment');
             Route::get('payments', [BillingController::class, 'payments'])->name('payments.index');
             Route::get('payments/{payment:reference}', [BillingController::class, 'payment'])->name('payments.show');

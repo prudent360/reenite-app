@@ -34,7 +34,7 @@ Artisan::command('bookings:remind', function (BookingService $bookings) {
 })->purpose('Email customers the day before their booking');
 
 Artisan::command('plans:expire', function (PlanService $plans) {
-    $this->info($plans->expireEnded().' passes and memberships ended.');
+    $this->info($plans->expireEnded().' passes and memberships ended, '.$plans->abandonUnpaidPurchases().' unpaid purchases called off.');
 })->purpose('End passes and memberships whose period is over');
 
 Artisan::command('compliance:refresh', function (ComplianceCalendar $calendar) {
