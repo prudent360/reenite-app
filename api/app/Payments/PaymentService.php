@@ -257,21 +257,41 @@ class PaymentService
     public function recordDeskPayment(Invoice $invoice, User $customer, User $staff, string $channel, ?string $note = null, ?UploadedFile $proof = null): Payment
     {
         abort_unless(array_key_exists($channel, Payment::DESK_CHANNELS), 422, 'Choose cash or POS.');
+
+        return $this->recordReceivedPayment($invoice, $staff, $channel, $note, $proof);
+    }
+
+    /**
+     * Staff record money they've already received for the whole balance: a bank transfer they can
+     * see in the account, or cash or POS at the desk. The receipt is optional. The invoice (and the
+     * booking or order it's for) is settled at once and the customer is emailed a receipt.
+     *
+     * @param  'bank_transfer'|'cash'|'pos'  $method
+     */
+    public function recordReceivedPayment(Invoice $invoice, User $staff, string $method, ?string $note = null, ?UploadedFile $proof = null, ?string $senderName = null, ?string $transferredOn = null): Payment
+    {
+        abort_unless(in_array($method, [Payment::BANK_TRANSFER, ...array_keys(Payment::DESK_CHANNELS)], true), 422, 'Choose how the money was paid.');
+        if ($invoice->hasPendingTransfer()) {
+            throw new HttpException(422, 'The customer has already sent details of a bank transfer for this. Check and approve that transfer instead.');
+        }
         $this->assertPayable($invoice);
 
+        $transfer = $method === Payment::BANK_TRANSFER;
         $payment = Payment::create([
             'reference' => Payment::newReference(),
             'invoice_id' => $invoice->id,
-            'user_id' => $customer->id,
-            'gateway' => Payment::DESK,
+            'user_id' => $invoice->user_id,
+            'gateway' => $transfer ? Payment::BANK_TRANSFER : Payment::DESK,
             'mode' => 'live',
             'amount' => $invoice->balance(),
             'currency' => $invoice->currency,
             'status' => PaymentStatus::Pending,
+            'sender_name' => $transfer ? $senderName : null,
+            'transferred_on' => $transfer ? ($transferredOn ?? now()->toDateString()) : null,
         ]);
         $this->attachProof($payment, $proof);
 
-        return $this->markSucceeded($payment, ['channel' => $channel, 'review_note' => $note], $staff);
+        return $this->markSucceeded($payment, ['channel' => $method, 'review_note' => $note], $staff);
     }
 
     /**

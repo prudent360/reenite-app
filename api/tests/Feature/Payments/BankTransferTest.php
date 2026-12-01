@@ -101,6 +101,19 @@ class BankTransferTest extends TestCase
         Storage::disk('local')->assertExists(Payment::firstWhere('reference', $reference)->proof_path);
     }
 
+    public function test_finance_records_a_payment_received_for_an_invoice(): void
+    {
+        $this->actingAs($this->finance)->post("/api/v1/admin/finance/invoices/{$this->invoice->id}/payments", [
+            'method' => 'pos',
+            'proof' => UploadedFile::fake()->image('pos-slip.jpg'),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.status', 'paid');
+
+        $payment = $this->invoice->payments()->sole();
+        $this->assertSame([Payment::DESK, 'pos', $this->finance->id], [$payment->gateway, $payment->channel, $payment->reviewed_by]);
+        Storage::disk('local')->assertExists($payment->proof_path);
+        Notification::assertSentTo($this->customer, PaymentReceiptNotification::class);
+    }
+
     public function test_upload_validation(): void
     {
         $this->submit(['proof' => UploadedFile::fake()->create('virus.exe', 10), 'transferred_on' => now()->addDay()->toDateString()])

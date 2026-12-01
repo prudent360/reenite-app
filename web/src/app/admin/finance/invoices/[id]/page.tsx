@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, PartyPopper, UserRound } from "lucide-react";
+import { RecordInvoicePayment } from "@/components/admin/finance/record-invoice-payment";
 import { VoidInvoiceButton } from "@/components/admin/finance/void-invoice-button";
 import { InvoiceDocument } from "@/components/billing/invoice-document";
 import { PaymentStatusBadge } from "@/components/billing/status-badges";
@@ -58,6 +59,14 @@ async function InvoiceDetail({ params, searchParams }: Pick<PageProps<"/admin/fi
               </div>
             </div>
             {invoice.created_by && <p className="mt-3 text-xs text-muted">Raised by {invoice.created_by}</p>}
+            {invoice.status === "unpaid" && !invoice.has_pending_transfer && (
+              <div className="mt-4 border-t border-border pt-4">
+                <RecordInvoicePayment invoiceId={invoice.id} balance={invoice.balance} />
+              </div>
+            )}
+            {invoice.status === "unpaid" && invoice.has_pending_transfer && (
+              <p className="mt-4 border-t border-border pt-4 text-sm text-muted">The customer has sent bank transfer details. Check and approve them from Finance, Transfers.</p>
+            )}
             {invoice.status === "unpaid" && invoice.amount_paid === 0 && (
               <div className="mt-4 border-t border-border pt-4">
                 <VoidInvoiceButton invoiceId={invoice.id} number={invoice.number} />

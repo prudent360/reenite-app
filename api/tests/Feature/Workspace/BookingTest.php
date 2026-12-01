@@ -15,11 +15,13 @@ use App\Models\CustomerMembership;
 use App\Models\CustomerPass;
 use App\Models\Location;
 use App\Models\PassPlan;
+use App\Models\Payment;
 use App\Models\PaymentGateway;
 use App\Models\Space;
 use App\Models\SpaceType;
 use App\Models\User;
 use App\Notifications\BookingNotification;
+use App\Notifications\PaymentReceiptNotification;
 use App\Notifications\StaffAlertNotification;
 use App\Support\Settings;
 use App\Workspace\BookingService;
@@ -343,6 +345,45 @@ class BookingTest extends TestCase
         $this->assertSame(['12:15', '12:30', '12:45', '13:00'], $starts->take(4)->pluck('time')->all());
         $this->assertSame('19:00', $starts->last()['time']);
         $this->assertNull($starts->firstWhere('time', '09:00'));
+    }
+
+    public function test_staff_record_a_payment_they_received_and_the_booking_is_confirmed(): void
+    {
+        Notification::fake();
+        Storage::fake('local');
+        $customer = User::factory()->create();
+        $reference = $this->signIn($customer)->postJson('/api/v1/bookings', $this->roomBooking())->assertCreated()->json('data.reference');
+        $frontDesk = User::factory()->staff()->create()->assignRole(Role::FrontDesk->value);
+
+        // No receipt needed.
+        $this->signIn($frontDesk)->postJson("/api/v1/admin/bookings/{$reference}/payment", ['method' => 'bank_transfer', 'sender_name' => 'Ada Obi'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'confirmed');
+
+        $booking = Booking::where('reference', $reference)->firstOrFail();
+        $this->assertSame(InvoiceStatus::Paid, $booking->invoice->status);
+        $payment = $booking->invoice->payments()->sole();
+        $this->assertSame([Payment::BANK_TRANSFER, 'bank_transfer', $frontDesk->id, 'Ada Obi'], [$payment->gateway, $payment->channel, $payment->reviewed_by, $payment->sender_name]);
+        $this->assertNotNull($booking->check_in_code);
+        Notification::assertSentTo($customer, PaymentReceiptNotification::class);
+
+        // Once paid there's nothing more to record.
+        $this->signIn($frontDesk)->postJson("/api/v1/admin/bookings/{$reference}/payment", ['method' => 'cash'])->assertUnprocessable();
+    }
+
+    public function test_recording_a_payment_points_staff_to_a_transfer_the_customer_already_sent(): void
+    {
+        Notification::fake();
+        Storage::fake('local');
+        app(Settings::class)->set('bank_transfer.enabled', true);
+        $customer = User::factory()->create();
+        $reference = $this->signIn($customer)->postJson('/api/v1/bookings', $this->roomBooking())->assertCreated()->json('data.reference');
+        $this->signIn($customer)->post("/api/v1/bookings/{$reference}/bank-transfer", ['sender_name' => 'Ada Obi', 'transferred_on' => '2026-11-02'], ['Accept' => 'application/json'])->assertCreated();
+        $manager = User::factory()->staff()->create()->assignRole(Role::OperationsManager->value);
+
+        $this->signIn($manager)->postJson("/api/v1/admin/bookings/{$reference}/payment", ['method' => 'pos', 'proof' => null])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'The customer has already sent details of a bank transfer for this. Check and approve that transfer instead.');
     }
 
     public function test_unpaid_holds_expire_and_free_the_slot(): void

@@ -147,6 +147,33 @@ class BookingController extends Controller
     }
 
     /**
+     * Staff have the money already (a transfer they can see in the account, or cash or POS at the
+     * desk) but the customer never sent transfer details. Confirms the booking straight away.
+     */
+    public function recordPayment(Request $request, Booking $booking): BookingResource
+    {
+        $validated = $request->validate([
+            'method' => ['required', Rule::in(['bank_transfer', 'cash', 'pos'])],
+            'note' => ['nullable', 'string', 'max:255'],
+            'sender_name' => ['nullable', 'string', 'max:150'],
+            'transferred_on' => ['nullable', 'date', 'before_or_equal:today', 'after:-60 days'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', UploadLimit::rule()],
+        ], [
+            'method.required' => 'Choose how the money was paid.',
+            'proof.mimes' => 'Upload a photo (JPG, PNG, WebP) or PDF of the receipt.',
+            'proof.max' => UploadLimit::message('The file'),
+        ]);
+        abort_unless($booking->status === BookingStatus::Held && $booking->invoice_id, 422, $booking->status === BookingStatus::Expired
+            ? 'This hold has ended, so the time may have gone. Make a new booking for the customer instead.'
+            : 'Only bookings awaiting payment can have a payment recorded.');
+
+        $booking->loadMissing('invoice');
+        $this->payments->recordReceivedPayment($booking->invoice, $request->user(), $validated['method'], $validated['note'] ?? null, $request->file('proof'), $validated['sender_name'] ?? null, $validated['transferred_on'] ?? null);
+
+        return $this->show($booking->refresh());
+    }
+
+    /**
      * The money can't be found: the customer is emailed the reason and can pay again.
      */
     public function rejectTransfer(Request $request, Booking $booking): BookingResource

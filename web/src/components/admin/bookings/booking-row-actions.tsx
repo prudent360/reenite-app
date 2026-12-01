@@ -85,7 +85,7 @@ function DialogHeader({ title, description, onClose }: { title: string; descript
 }
 
 /** The receipt beside the amount and the reference to look for on the bank statement, with approve and reject. */
-function TransferDialog({ booking, onClose }: { booking: Booking; onClose: () => void }) {
+export function TransferDialog({ booking, onClose }: { booking: Booking; onClose: () => void }) {
   const ref = useModal();
   const payment = booking.pending_transfer!;
   const [rejecting, setRejecting] = useState(false);

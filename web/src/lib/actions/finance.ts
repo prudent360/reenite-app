@@ -85,3 +85,8 @@ export async function searchCustomers(query: string): Promise<{ id: number; name
     return [];
   }
 }
+
+/** Staff record money received for an invoice (transfer, cash or POS). Receipt optional. */
+export async function recordInvoicePayment(invoiceId: number, form: FormData) {
+  return run(() => apiUpload(`/admin/finance/invoices/${invoiceId}/payments`, form), "Payment recorded. The customer has been sent a receipt.");
+}

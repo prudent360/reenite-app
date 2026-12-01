@@ -249,3 +249,14 @@ export async function removeBookingCoupon(reference: string, token: string): Pro
   refresh();
   return { ok: true, message: "Discount removed." };
 }
+
+/** Staff have the money already (transfer, cash or POS): confirms the booking. Receipt optional. */
+export async function recordBookingPayment(reference: string, form: FormData): Promise<FormState> {
+  try {
+    await apiUpload(`/admin/bookings/${encodeURIComponent(reference)}/payment`, form);
+  } catch (error) {
+    return toFormState(error);
+  }
+  refresh();
+  return { ok: true, message: "Payment recorded. The booking is confirmed and the customer has their receipt." };
+}

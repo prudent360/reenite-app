@@ -363,6 +363,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
                     Route::get('{booking}/transfer/proof', [AdminBookingController::class, 'transferProof'])->name('transfer.proof');
                     Route::post('{booking}/transfer/approve', [AdminBookingController::class, 'approveTransfer'])->name('transfer.approve');
                     Route::post('{booking}/transfer/reject', [AdminBookingController::class, 'rejectTransfer'])->name('transfer.reject');
+                    Route::post('{booking}/payment', [AdminBookingController::class, 'recordPayment'])->name('payment.store');
                     Route::get('{booking}/seats', [AdminBookingController::class, 'seats'])->name('seats');
                     Route::put('{booking}/seats', [AdminBookingController::class, 'moveSeats'])->name('seats.update');
                 });
@@ -462,6 +463,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
                     Route::post('invoices', [AdminInvoiceController::class, 'store'])->name('invoices.store');
                     Route::get('invoices/{invoice}', [AdminInvoiceController::class, 'show'])->name('invoices.show');
                     Route::post('invoices/{invoice}/void', [AdminInvoiceController::class, 'void'])->name('invoices.void');
+                    Route::post('invoices/{invoice}/payments', [AdminInvoiceController::class, 'recordPayment'])->name('invoices.payments.store');
                 });
             });
 
