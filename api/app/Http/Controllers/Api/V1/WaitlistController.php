@@ -49,7 +49,7 @@ class WaitlistController extends Controller
             throw ValidationException::withMessages(['start_time' => 'Choose a time that hasn\'t started yet.']);
         }
         abort_if($seats > $space->capacity, 422, "{$space->name} fits up to {$space->capacity} people.");
-        abort_if($availability->hasRoom($space, $startsAt, $endsAt, $seats), 422, "{$space->name} is free then, so you can book it now.");
+        abort_if($availability->hasRoom($space, $startsAt, $endsAt, $seats, null, $request->user()->id), 422, "{$space->name} is free then, so you can book it now.");
 
         $mine = WaitlistEntry::query()->where('user_id', $request->user()->id)->active();
         abort_if((clone $mine)->count() >= WaitlistEntry::MAX_PER_CUSTOMER, 422, 'You can wait for up to '.WaitlistEntry::MAX_PER_CUSTOMER.' times at once. Leave one first.');

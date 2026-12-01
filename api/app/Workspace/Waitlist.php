@@ -51,7 +51,7 @@ class Waitlist
 
         $told = 0;
         foreach ($entries as $entry) {
-            $fits = $this->availability->hasRoom($space, CarbonImmutable::parse($entry->starts_at), CarbonImmutable::parse($entry->ends_at), $entry->seats);
+            $fits = $this->availability->hasRoom($space, CarbonImmutable::parse($entry->starts_at), CarbonImmutable::parse($entry->ends_at), $entry->seats, null, $entry->user_id);
             if (! $fits || ! $entry->user?->isActive()) {
                 continue;
             }

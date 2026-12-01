@@ -96,12 +96,12 @@ class BookingService
         $quantity = (int) $input['quantity'];
         $seats = (int) $input['seats'];
         [$startsAt, $endsAt] = $this->availability->window($space, $input['date'], $input['rate_unit'], $quantity, $input['start_time'] ?? null);
-        $this->availability->assertBookable($space, $startsAt, $endsAt, $input['rate_unit'], $seats, $ignoreBookingId);
+        $this->availability->assertBookable($space, $startsAt, $endsAt, $input['rate_unit'], $seats, $ignoreBookingId, $customer?->id);
 
         // Chosen seats are optional: with none chosen, the booking gets the first free seats.
         $seatIds = array_values(array_map('intval', $input['seat_ids'] ?? []));
         if ($seatIds !== []) {
-            $this->seatPlanner->assertChoice($space, $startsAt, $endsAt, $seatIds, $seats, $ignoreBookingId);
+            $this->seatPlanner->assertChoice($space, $startsAt, $endsAt, $seatIds, $seats, $ignoreBookingId, $customer?->id);
         }
 
         // Shared spaces (hot desks) are priced per person; a whole room is priced once.
@@ -288,7 +288,7 @@ class BookingService
 
             if ($locked->status === BookingStatus::Expired) {
                 $space = Space::with(['type', 'location'])->findOrFail($locked->space_id);
-                if ($this->availability->hasRoom($space, CarbonImmutable::instance($locked->starts_at), CarbonImmutable::instance($locked->ends_at), $locked->seats, $locked->id)
+                if ($this->availability->hasRoom($space, CarbonImmutable::instance($locked->starts_at), CarbonImmutable::instance($locked->ends_at), $locked->seats, $locked->id, $locked->user_id)
                     && $this->seatPlanner->reclaim($locked, $space)) {
                     $this->confirmLocked($locked, $paidVia);
 

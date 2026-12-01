@@ -77,7 +77,7 @@ class Availability
     /**
      * Throws a validation error naming the first rule the booking breaks.
      */
-    public function assertBookable(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, string $rateUnit, int $seats, ?int $ignoreBookingId = null): void
+    public function assertBookable(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, string $rateUnit, int $seats, ?int $ignoreBookingId = null, ?int $forUserId = null): void
     {
         $space->loadMissing(['location', 'type']);
         $fail = fn (string $field, string $message) => throw ValidationException::withMessages([$field => $message]);
@@ -131,7 +131,7 @@ class Availability
             $fail('date', 'We are closed then'.($closure->reason ? " ({$closure->reason})" : '').'. Please choose another time.');
         }
 
-        if (! $this->hasRoom($space, $startsAt, $endsAt, $seats, $ignoreBookingId)) {
+        if (! $this->hasRoom($space, $startsAt, $endsAt, $seats, $ignoreBookingId, $forUserId)) {
             $fail('start_time', $space->isShared()
                 ? "There aren't enough free seats at {$space->name} then. Try fewer people or another time."
                 : "{$space->name} is already booked then. Please choose another time.");
@@ -142,7 +142,7 @@ class Availability
      * Exclusive spaces allow one booking at a time (plus the buffer between bookings);
      * shared spaces allow bookings until their seats run out.
      */
-    public function hasRoom(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, int $seats, ?int $ignoreBookingId = null): bool
+    public function hasRoom(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, int $seats, ?int $ignoreBookingId = null, ?int $forUserId = null): bool
     {
         $space->loadMissing('type');
         $overlapping = Booking::query()
@@ -162,7 +162,7 @@ class Availability
         }
 
         // With named seats set up, there must also be enough free seats.
-        return ! $this->seatPlanner->usesSeats($space) || $this->seatPlanner->freeCount($space, $startsAt, $endsAt, $ignoreBookingId) >= $seats;
+        return ! $this->seatPlanner->usesSeats($space) || $this->seatPlanner->freeCount($space, $startsAt, $endsAt, $ignoreBookingId, $forUserId) >= $seats;
     }
 
     /**

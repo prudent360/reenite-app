@@ -85,7 +85,9 @@ class WorkspaceController extends Controller
 
         [$startsAt, $endsAt] = $availability->window($space, $validated['date'], $validated['rate_unit'], (int) $validated['quantity'], $validated['start_time'] ?? null);
 
-        return response()->json(['data' => $seatPlanner->seatMap($space, $startsAt, $endsAt)]);
+        $customer = $request->user('sanctum');
+
+        return response()->json(['data' => $seatPlanner->seatMap($space, $startsAt, $endsAt, null, $customer?->id)]);
     }
 
     /**

@@ -459,6 +459,7 @@ export function BookForm({
     const zones = Array.from(new Set((shownSeatMap?.seats ?? []).map((seat) => seat.zone ?? "")));
     // Seats named like the seating plan (A01 to C06) are shown on a drawing of the room.
     const floorPlan = usesFloorPlan(shownSeatMap?.seats ?? []);
+    const heldForYou = (shownSeatMap?.seats ?? []).filter((seat) => seat.held_for_you).map((seat) => seat.label);
     const toggle = (id: number) =>
       setPickedSeats(() => {
         if (validPicks.includes(id)) return validPicks.filter((picked) => picked !== id);
@@ -498,6 +499,11 @@ export function BookForm({
                 ))}
               </div>
 
+              {heldForYou.length > 0 && (
+                <p className="rounded-xl bg-success-soft px-3 py-2 text-[13px] text-success">
+                  {heldForYou.join(", ")} {heldForYou.length === 1 ? "is" : "are"} reserved for you. With &ldquo;Any free seat&rdquo; you&apos;ll get {heldForYou.length === 1 ? "it" : "them"} first.
+                </p>
+              )}
               {choosing && (
                 <div className={cn("space-y-4 transition-opacity", loadingSeats && "opacity-60")}>
                   {floorPlan ? (

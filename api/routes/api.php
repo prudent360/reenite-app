@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\V1\Admin\Workspace\LocationController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\MailboxController as AdminMailboxController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\MembershipPlanController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\PassPlanController;
+use App\Http\Controllers\Api\V1\Admin\Workspace\SeatHoldController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SelfCheckInController as AdminSelfCheckInController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceSeatController;
@@ -264,6 +265,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::prefix('admin')->name('admin.')->middleware(['staff', 'two_factor', 'audit'])->group(function () {
             Route::get('dashboard', [DashboardController::class, 'summary'])->name('dashboard');
             Route::get('activity', [ActivityLogController::class, 'index'])->middleware('permission:audit.view')->name('activity.index');
+            Route::prefix('seat-holds')->name('seat-holds.')->middleware('permission:bookings.manage|workspace.manage')->group(function () {
+                Route::get('/', [SeatHoldController::class, 'index'])->name('index');
+                Route::post('/', [SeatHoldController::class, 'store'])->name('store');
+                Route::delete('{hold}', [SeatHoldController::class, 'destroy'])->name('destroy');
+            });
             Route::prefix('library')->name('library.')->group(function () {
                 Route::middleware('permission:workspace.manage')->group(function () {
                     Route::get('books', [AdminLibraryController::class, 'books'])->name('books.index');

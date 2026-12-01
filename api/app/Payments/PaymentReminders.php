@@ -133,7 +133,7 @@ class PaymentReminders
                     }
                     $timezone = $booking->space->location->timezone ?: (string) config('app.display_timezone');
                     $start = $booking->starts_at->timezone($timezone);
-                    $free = $this->availability->hasRoom($booking->space, CarbonImmutable::instance($booking->starts_at), CarbonImmutable::instance($booking->ends_at), $booking->seats);
+                    $free = $this->availability->hasRoom($booking->space, CarbonImmutable::instance($booking->starts_at), CarbonImmutable::instance($booking->ends_at), $booking->seats, null, $booking->user_id);
                     $booking->user->notify(new CheckoutNudgeNotification(
                         "{$booking->space_name} on ".$start->format('D j M, g:ia'),
                         $free ? 'Good news: that time is still free. Book it again in a minute, before someone else does.' : 'That time has since been taken, but there may be another time that suits you.',

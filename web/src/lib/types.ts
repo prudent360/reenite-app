@@ -517,7 +517,7 @@ export type WorkspaceCatalogue = { locations: Location[]; pass_plans: PassPlan[]
 export type SpaceSeat = { id: number; space_id: number; label: string; zone: string | null; is_active: boolean; sort_order: number; bookings_count?: number };
 
 /** Seats for one time window. `free` is null when the space has no named seats. */
-export type SeatMap = { seats: { id: number; label: string; zone: string | null; available: boolean; status?: "available" | "booked" | "reserved" }[]; free: number | null; current?: number[] };
+export type SeatMap = { seats: { id: number; label: string; zone: string | null; available: boolean; status?: "available" | "booked" | "reserved"; held_for_you?: boolean }[]; free: number | null; current?: number[] };
 
 export type DayAvailability = {
   date: string;
@@ -1088,6 +1088,25 @@ export type BookLoan = {
   overdue: boolean;
   returned_at: string | null;
   customer?: { id: number; name: string; phone: string | null };
+};
+
+export type SeatHold = {
+  id: number;
+  seat: { id: number; label: string; zone: string | null };
+  customer: { id: number; name: string; email: string } | null;
+  note: string | null;
+  starts_on: string;
+  ends_on: string | null;
+  active: boolean;
+  created_by: string | null;
+};
+
+export type SeatHoldsPage = {
+  spaces: { id: number; name: string; location_name: string }[];
+  space_id: number | null;
+  seats: SeatMap["seats"];
+  holds: SeatHold[];
+  held_now: number[];
 };
 
 /* ---------- Appointments (staff book clients) ---------- */

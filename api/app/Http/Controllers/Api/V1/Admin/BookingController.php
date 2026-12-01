@@ -301,7 +301,7 @@ class BookingController extends Controller
         $space = $booking->space()->with('type')->firstOrFail();
 
         return response()->json([
-            'data' => $seatPlanner->seatMap($space, CarbonImmutable::instance($booking->starts_at), CarbonImmutable::instance($booking->ends_at), $booking->id)
+            'data' => $seatPlanner->seatMap($space, CarbonImmutable::instance($booking->starts_at), CarbonImmutable::instance($booking->ends_at), $booking->id, $booking->user_id)
                 + ['current' => $booking->assignedSeats()->pluck('space_seats.id')],
         ]);
     }
