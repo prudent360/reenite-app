@@ -220,8 +220,7 @@ function FitToWidth({ width, children }: { width: number; children: React.ReactN
  * the C Table), Zone B (four shared tables) and Zone A (the wall workstation), with the walkways
  * between them and the entrance at the bottom.
  *
- * Wide enough (tablets and up), the whole room shows, scaled to fit. On phones, where that would
- * make the seats too small to tap, the zones stack one under another instead. Never scrolls sideways.
+ * Always one drawing of the whole room, scaled down to fit narrower screens. Never scrolls sideways.
  * Without `onToggle` it's a picture only (the public tour), with nothing to pick.
  */
 export function FloorPlan({ seats, picked = [], onToggle }: { seats: Seat[]; picked?: number[]; onToggle?: (id: number) => void }) {
@@ -305,33 +304,21 @@ export function FloorPlan({ seats, picked = [], onToggle }: { seats: Seat[]; pic
   );
 
   return (
-    <div className="@container space-y-4">
-      {/* Tablets and up: the whole room, scaled to fit the card. */}
-      <div className="hidden @min-[600px]:block">
-        <FitToWidth width={ROOM_WIDTH}>
-          <div className="rounded-2xl border-2 border-[#4b5563] bg-[#f5f1ea] px-4 pb-5 pt-4">
-            <p className="mb-4 text-center text-lg font-semibold text-[#55595f]">Rear of workspace</p>
-            <div className="grid grid-cols-[1fr_32px_1fr_32px_1fr] gap-x-2">
-              {zoneC}
-              <Walkway />
-              {zoneBTables}
-              <Walkway />
-              {zoneA}
-            </div>
-            {entrance}
+    <div className="space-y-4">
+      {/* One drawing of the whole room on every screen, scaled to fit the card. */}
+      <FitToWidth width={ROOM_WIDTH}>
+        <div className="rounded-2xl border-2 border-[#4b5563] bg-[#f5f1ea] px-4 pb-5 pt-4">
+          <p className="mb-4 text-center text-lg font-semibold text-[#55595f]">Rear of workspace</p>
+          <div className="grid grid-cols-[1fr_32px_1fr_32px_1fr] gap-x-2">
+            {zoneC}
+            <Walkway />
+            {zoneBTables}
+            <Walkway />
+            {zoneA}
           </div>
-        </FitToWidth>
-      </div>
-
-      {/* Phones: one zone under another, full size so every seat is easy to tap. */}
-      <div className="space-y-3 @min-[600px]:hidden">
-        <p className="text-center text-[13px] text-muted">The room from the rear to the entrance: Zone C on the left, Zone B in the middle, Zone A along the wall.</p>
-        {[zoneC, zoneBTables, zoneA].map((zone, index) => (
-          <div key={index} className="rounded-2xl border border-[#d8d2c7] bg-[#f5f1ea] px-3 py-4">
-            {zone}
-          </div>
-        ))}
-      </div>
+          {entrance}
+        </div>
+      </FitToWidth>
 
       {extra.length > 0 && (
         <div>
