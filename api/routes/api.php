@@ -92,6 +92,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::get('blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
     Route::get('workspace', [WorkspaceController::class, 'index'])->name('workspace.index');
     Route::get('workspace/spaces/{slug}', [WorkspaceController::class, 'space'])->name('workspace.spaces.show');
+    Route::get('workspace/tour', [WorkspaceController::class, 'tour'])->middleware('throttle:60,1')->name('workspace.tour');
     Route::get('workspace/booking-settings', [WorkspaceController::class, 'bookingSettings'])->name('workspace.booking-settings');
     Route::get('workspace/spaces/{slug}/availability', [WorkspaceController::class, 'availability'])->middleware('throttle:60,1')->name('workspace.spaces.availability');
     Route::get('workspace/spaces/{slug}/seats', [WorkspaceController::class, 'seats'])->middleware('throttle:60,1')->name('workspace.spaces.seats');

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\Workspace;
 use App\Models\Addon;
 use App\Models\SpaceRate;
 use App\Workspace\OpeningHours;
+use App\Workspace\TourVideo;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,12 @@ class SpaceRequest extends FormRequest
             'requires_approval' => ['boolean'],
             'is_active' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'tour_video_url' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, \Closure $fail) {
+                if (filled($value) && TourVideo::parse((string) $value) === null) {
+                    $fail('Paste a YouTube or Vimeo link, or a link to an .mp4 or .webm file, starting with https://.');
+                }
+            }],
+            'feature_tour_on_home' => ['boolean'],
             'rates' => ['required', 'array', 'min:1', 'max:4'],
             'rates.*.unit' => ['required', Rule::in(SpaceRate::UNITS), 'distinct'],
             'rates.*.price' => ['required', 'integer', 'min:0', 'max:10000000000'],
@@ -74,6 +81,7 @@ class SpaceRequest extends FormRequest
             'hours.*.closes' => 'closing time',
             'max_duration_minutes' => 'longest booking',
             'min_duration_minutes' => 'shortest booking',
+            'tour_video_url' => 'tour video link',
         ];
     }
 }

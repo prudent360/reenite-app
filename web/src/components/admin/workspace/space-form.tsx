@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { ImagePlus, Trash2, Users } from "lucide-react";
+import { ImagePlus, Trash2, Users, Video } from "lucide-react";
 import { toast } from "sonner";
 import { deleteWorkspaceItem, removeSpacePhoto, uploadSpacePhoto } from "@/lib/actions/workspace";
 import type { Addon, CancellationPolicy, Location, OpeningDay, RateUnit, Space, SpaceType } from "@/lib/types";
@@ -41,6 +41,8 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
     sort_order: String(space?.sort_order ?? 0),
     is_active: space?.is_active ?? true,
     requires_approval: space?.requires_approval ?? false,
+    tour_video_url: space?.tour_video_url ?? "",
+    feature_tour_on_home: space?.featured_on_home ?? false,
   });
   const [rates, setRates] = useState<Partial<Record<RateUnit, { price: string; is_active: boolean }>>>(() =>
     Object.fromEntries((space?.rates ?? [{ unit: "hour" as RateUnit, price: 0, is_active: true }]).map((rate) => [rate.unit, { price: rate.price ? toNaira(rate.price) : "", is_active: rate.is_active }])),
@@ -75,6 +77,7 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
         sort_order: Number(form.sort_order) || 0,
         summary: form.summary || null,
         description: form.description || null,
+        tour_video_url: form.tour_video_url.trim() || null,
         rates: Object.entries(rates).map(([unit, rate]) => ({ unit, price: toKobo(rate!.price), is_active: rate!.is_active })),
         hours: ownHours ? hours : null,
         amenities,
@@ -268,6 +271,30 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
               <Trash2 className="size-4" /> Delete space
             </button>
           )}
+        </Card>
+        <Card className="space-y-4 p-5">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold text-foreground">
+              <Video className="size-4" /> Tour video
+            </h2>
+            <p className="mt-1 text-[13px] text-muted">Shown on this space&apos;s page. Hot desks with the seating plan also get a 3D and 2D view.</p>
+          </div>
+          <TextField
+            label="Video link (optional)"
+            name="tour_video_url"
+            type="url"
+            value={form.tour_video_url}
+            onChange={set("tour_video_url")}
+            error={error("tour_video_url")}
+            placeholder="https://youtu.be/..."
+            hint="Upload the walkthrough to YouTube (it can be unlisted) or Vimeo and paste the link. A link to an .mp4 file works too."
+          />
+          <SwitchField
+            label="Show on the homepage"
+            description="The homepage's Take a tour section shows this space. Only one space at a time."
+            checked={form.feature_tour_on_home}
+            onChange={(event) => setForm((current) => ({ ...current, feature_tour_on_home: event.target.checked }))}
+          />
         </Card>
         {space ? (
           <PhotoCard space={space} />

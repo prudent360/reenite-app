@@ -449,6 +449,9 @@ export type Space = {
   advance_booking_days: number;
   requires_approval: boolean;
   photo_url: string | null;
+  tour_video_url?: string | null;
+  tour_video?: TourVideo | null;
+  featured_on_home?: boolean;
   is_active: boolean;
   sort_order: number;
   location_id: number;
@@ -459,6 +462,17 @@ export type Space = {
   cancellation_policy?: CancellationPolicy | null;
   rates?: SpaceRate[];
   addons?: Addon[];
+};
+
+/** A space's walkthrough video, ready to play: an embed address for YouTube or Vimeo, or a video file. */
+export type TourVideo = { provider: "youtube" | "vimeo" | "file"; url: string };
+
+/** What the public tour shows: the space, its video, and its seats as they are right now. */
+export type WorkspaceTour = {
+  space: { name: string; slug: string; summary: string | null; photo_url: string | null };
+  video: TourVideo | null;
+  seats: SeatMap["seats"];
+  free: number | null;
 };
 
 export type Closure = {

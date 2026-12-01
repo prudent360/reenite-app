@@ -52,7 +52,8 @@ import { howItWorksScenes, howItWorksSteps } from "@/components/home/scenes";
 import { Plans } from "@/components/site/plans";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { academy, amenities, hq, pillars, referral, spaceTypes } from "@/content/site";
-import { bookingHref, getBookingSettings, getWorkspaceCatalogue } from "@/lib/booking";
+import { WorkspaceTour } from "@/components/site/workspace-tour";
+import { bookingHref, getBookingSettings, getWorkspaceCatalogue, getWorkspaceTour } from "@/lib/booking";
 import type { BookingSettings } from "@/lib/types";
 import { getCatalogue } from "@/lib/catalogue";
 import { getLibrary } from "@/lib/library";
@@ -74,6 +75,7 @@ export default async function HomePage() {
       <NeedPicker catalogue={catalogue} settings={bookingSettings} />
       <Intro />
       <SpacesSection settings={bookingSettings} workspace={workspace} />
+      <TourSection settings={bookingSettings} />
       <PodcastStudio settings={bookingSettings} />
       <ServiceAreas />
       <LegalExpertsSection />
@@ -602,6 +604,39 @@ function SpacesSection({ settings, workspace }: { settings: BookingSettings; wor
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Take a tour: the walkthrough video and the 3D and 2D views of the space staff feature on the
+ * homepage (Admin, Workspace, the space's Tour video card). Hidden when no space is featured.
+ */
+async function TourSection({ settings }: { settings: BookingSettings }) {
+  const tour = await getWorkspaceTour();
+  if (!tour) return null;
+
+  return (
+    <section id="tour" className="scroll-mt-20 bg-surface">
+      <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div data-reveal="" className="max-w-2xl">
+            <p className="font-semibold text-brand-600">Take a tour</p>
+            <h2 className="mt-3 text-3xl font-semibold leading-[1.15] tracking-tight text-foreground sm:text-[2.6rem]">
+              Look round before you <span className="text-brand-500">come in</span>
+            </h2>
+            <p className="mt-4 text-lg leading-relaxed text-muted">
+              Watch the walkthrough, turn the room around in 3D, or switch to the flat plan to see which seats are free right now.
+            </p>
+          </div>
+          <a href={bookingHref(settings, `/${tour.space.slug}`)} className={buttonClasses({ size: "lg", variant: "navy", className: "shrink-0" })}>
+            Book {tour.space.name}
+          </a>
+        </div>
+        <div data-reveal="" className="mt-12">
+          <WorkspaceTour tour={tour} />
+        </div>
       </div>
     </section>
   );

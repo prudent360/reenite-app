@@ -13,9 +13,12 @@ use App\Models\PassPlan;
 use App\Models\Review;
 use App\Models\Space;
 use App\Models\SpaceRate;
+use App\Support\Settings;
 use App\Workspace\Availability;
 use App\Workspace\BookingService;
 use App\Workspace\SeatPlanner;
+use App\Workspace\TourVideo;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -48,6 +51,39 @@ class WorkspaceController extends Controller
             ->firstOrFail();
 
         return (new SpaceResource($space))->additional(['reviews' => ['summary' => Review::summaryFor($space), 'latest' => Review::latestFor($space)]]);
+    }
+
+    /**
+     * A space's walkthrough: its video, and for hot desks the seats as they are right now, for the
+     * 3D and 2D plans. Without `space`, the space featured on the homepage (null when there's none).
+     */
+    public function tour(Request $request, SeatPlanner $seatPlanner, Settings $settings): JsonResponse
+    {
+        $request->validate(['space' => ['nullable', 'string', 'max:140']]);
+
+        $spaces = Space::active()
+            ->whereHas('location', fn ($query) => $query->where('is_active', true))
+            ->with(['location', 'type']);
+        $featuredId = (int) $settings->get(TourVideo::HOME_SETTING);
+        $space = match (true) {
+            $request->filled('space') => $spaces->where('slug', $request->string('space'))->firstOrFail(),
+            $featuredId > 0 => $spaces->find($featuredId),
+            default => null,
+        };
+
+        if (! $space) {
+            return response()->json(['data' => null]);
+        }
+
+        $now = CarbonImmutable::now();
+        $seatMap = $seatPlanner->usesSeats($space) ? $seatPlanner->seatMap($space, $now, $now->addHour()) : ['seats' => [], 'free' => null];
+
+        return response()->json(['data' => [
+            'space' => ['name' => $space->name, 'slug' => $space->slug, 'summary' => $space->summary, 'photo_url' => $space->photoUrl()],
+            'video' => TourVideo::parse($space->tour_video_url),
+            'seats' => $seatMap['seats'],
+            'free' => $seatMap['free'],
+        ]]);
     }
 
     /**

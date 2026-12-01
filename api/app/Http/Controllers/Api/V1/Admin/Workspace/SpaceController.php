@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Workspace\SpaceRequest;
 use App\Http\Resources\SpaceResource;
 use App\Models\Space;
+use App\Support\Settings;
 use App\Support\Slug;
 use App\Uploads\UploadLimit;
 use App\Workspace\OpeningHours;
+use App\Workspace\TourVideo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -96,7 +98,8 @@ class SpaceController extends Controller
     private function save(Space $space, SpaceRequest $request): Space
     {
         $data = $request->validated();
-        $attributes = Arr::except($data, ['rates', 'addon_ids']);
+        $attributes = Arr::except($data, ['rates', 'addon_ids', 'feature_tour_on_home']);
+        $attributes['tour_video_url'] = filled($data['tour_video_url'] ?? null) ? trim($data['tour_video_url']) : null;
         $attributes['slug'] = Slug::unique(Space::class, $data['slug'] ?? $data['name'], $space->id);
         $attributes['hours'] = OpeningHours::normalise($data['hours'] ?? null);
         $attributes['amenities'] = array_values(array_filter($data['amenities'] ?? []));
@@ -112,8 +115,25 @@ class SpaceController extends Controller
 
             $space->addons()->sync($data['addon_ids'] ?? []);
 
+            if (array_key_exists('feature_tour_on_home', $data)) {
+                $this->featureOnHome($space, (bool) $data['feature_tour_on_home']);
+            }
+
             return $space;
         });
+    }
+
+    /**
+     * One space's tour is shown on the homepage; ticking it on another space moves it there.
+     */
+    private function featureOnHome(Space $space, bool $featured): void
+    {
+        $settings = app(Settings::class);
+        if ($featured) {
+            $settings->set(TourVideo::HOME_SETTING, $space->id);
+        } elseif ((int) $settings->get(TourVideo::HOME_SETTING) === $space->id) {
+            $settings->set(TourVideo::HOME_SETTING, null);
+        }
     }
 
     private function loadForEditor(Space $space): Space

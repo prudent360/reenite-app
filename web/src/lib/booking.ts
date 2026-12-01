@@ -1,7 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { API_URL, RETRY_SOON } from "./api";
-import type { BookingSettings, WorkspaceCatalogue } from "./types";
+import { usesFloorPlan } from "./floor-plan-layout";
+import type { BookingSettings, WorkspaceCatalogue, WorkspaceTour } from "./types";
 
 export const BOOKING_SETTINGS_TAG = "booking-settings";
 export const WORKSPACE_TAG = "workspace";
@@ -47,6 +48,31 @@ export async function getWorkspaceCatalogue(): Promise<WorkspaceCatalogue | null
     }
     cacheLife("minutes");
     return (await response.json()) as WorkspaceCatalogue;
+  } catch (error) {
+    console.error(error);
+    cacheLife(RETRY_SOON);
+    return null;
+  }
+}
+
+/**
+ * A space's tour (its video, and for hot desks the seats free right now), or without a slug the one
+ * featured on the homepage. Null when there's nothing to show. Cached for a few minutes, so seat
+ * colours are close to live, and refreshed at once when staff save a space.
+ */
+export async function getWorkspaceTour(slug?: string): Promise<WorkspaceTour | null> {
+  "use cache";
+  cacheTag(WORKSPACE_TAG);
+
+  try {
+    const query = slug ? `?${new URLSearchParams({ space: slug })}` : "";
+    const response = await fetch(`${API_URL}/api/v1/workspace/tour${query}`, { headers: { Accept: "application/json" } });
+    if (!response.ok) {
+      throw new Error(`Workspace tour request failed with ${response.status}`);
+    }
+    cacheLife("minutes");
+    const tour = ((await response.json()) as { data: WorkspaceTour | null }).data;
+    return tour && (tour.video || usesFloorPlan(tour.seats)) ? tour : null;
   } catch (error) {
     console.error(error);
     cacheLife(RETRY_SOON);

@@ -3,9 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BookWizard } from "@/components/booking/book-wizard";
 import { PublicReviewsSection } from "@/components/growth/public-reviews";
+import { WorkspaceTour } from "@/components/site/workspace-tour";
 import { Skeleton } from "@/components/ui/loader";
 import { ApiError, api } from "@/lib/api";
-import { getBookingSettings, getWorkspaceCatalogue } from "@/lib/booking";
+import { getBookingSettings, getWorkspaceCatalogue, getWorkspaceTour } from "@/lib/booking";
 import { bookingPreset, type BookingPreset } from "@/lib/booking-format";
 import { getOptionalUser } from "@/lib/session";
 import type { Space } from "@/lib/types";
@@ -32,9 +33,29 @@ export default async function BookSpacePage({ params, searchParams }: PageProps<
       </div>
       <Suspense fallback={null}>
         {params.then(({ slug }) => (
+          <TourSection slug={slug} />
+        ))}
+      </Suspense>
+      <Suspense fallback={null}>
+        {params.then(({ slug }) => (
           <PublicReviewsSection kind="space" slug={slug} />
         ))}
       </Suspense>
+    </section>
+  );
+}
+
+/** The space's walkthrough video and, for the hot desk, the 3D and 2D views. Nothing when it has neither. */
+async function TourSection({ slug }: { slug: string }) {
+  const tour = await getWorkspaceTour(slug);
+  if (!tour) return null;
+  return (
+    <section className="mt-14" aria-labelledby="tour-heading">
+      <h2 id="tour-heading" className="text-2xl font-bold text-foreground">
+        Take a look around
+      </h2>
+      <p className="mt-1 text-muted">{tour.video ? "Watch the walkthrough, or switch views to see the room and its seats." : "Turn the room around in 3D, or switch to the flat plan."}</p>
+      <WorkspaceTour tour={tour} className="mt-6" />
     </section>
   );
 }

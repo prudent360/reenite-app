@@ -4,6 +4,8 @@ namespace App\Http\Resources;
 
 use App\Models\Space;
 use App\Models\SpaceRate;
+use App\Support\Settings;
+use App\Workspace\TourVideo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,6 +36,9 @@ class SpaceResource extends JsonResource
             'advance_booking_days' => $this->advance_booking_days,
             'requires_approval' => $this->requires_approval,
             'photo_url' => $this->photoUrl(),
+            'tour_video_url' => $this->tour_video_url,
+            'tour_video' => TourVideo::parse($this->tour_video_url),
+            'featured_on_home' => (int) app(Settings::class)->get(TourVideo::HOME_SETTING) === $this->id,
             'is_active' => $this->is_active,
             'sort_order' => $this->sort_order,
             'location_id' => $this->location_id,
