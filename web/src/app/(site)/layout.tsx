@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { ScrollReveals } from "@/components/home/reveal";
+import { AnnouncementsSlot } from "@/components/site/announcements-slot";
 import { bookingHref, getBookingSettings } from "@/lib/booking";
 import { SiteFooter } from "@/components/site/site-footer";
 import { HeaderAccount } from "@/components/site/header-account";
@@ -10,6 +12,9 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <AnnouncementsSlot where="site" />
+      </Suspense>
       <SiteHeader
         booking={booking}
         account={{ bar: <HeaderAccount variant="bar" />, compact: <HeaderAccount variant="compact" />, menu: <HeaderAccount variant="menu" /> }}

@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\Admin\RolePermissionController;
 use App\Http\Controllers\Api\V1\Admin\ServiceBuilderController;
 use App\Http\Controllers\Api\V1\Admin\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\Admin\ServiceController;
+use App\Http\Controllers\Api\V1\Admin\Settings\AnnouncementSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\BankAccountController;
 use App\Http\Controllers\Api\V1\Admin\Settings\EmailTemplateController;
 use App\Http\Controllers\Api\V1\Admin\Settings\MailSettingsController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceSeatController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceTypeController;
 use App\Http\Controllers\Api\V1\AgreementController;
+use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
@@ -121,6 +123,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::post('check-in/{token}', [SelfCheckInController::class, 'store'])->middleware('throttle:10,1')->name('self-check-in.store');
 
     Route::get('library', [LibraryController::class, 'index'])->name('library.index');
+    Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
     Route::get('referrals/{code}', [ReferralController::class, 'lookup'])->middleware('throttle:30,1')->where('code', '[A-Za-z0-9]{4,16}')->name('referrals.lookup');
     Route::get('team-invitations/{token}', [TeamController::class, 'showInvitation'])->middleware('throttle:30,1')->name('team-invitations.show');
 
@@ -500,6 +503,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::get('sms', [SmsSettingsController::class, 'show'])->name('sms.show');
                 Route::put('sms', [SmsSettingsController::class, 'update'])->name('sms.update');
                 Route::post('sms/test', [SmsSettingsController::class, 'test'])->middleware('throttle:5,1')->name('sms.test');
+
+                Route::apiResource('announcements', AnnouncementSettingsController::class)->except('show');
 
                 Route::get('referrals', [ReferralSettingsController::class, 'show'])->name('referrals.show');
                 Route::put('referrals', [ReferralSettingsController::class, 'update'])->name('referrals.update');

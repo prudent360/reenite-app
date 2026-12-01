@@ -1109,6 +1109,25 @@ export type SeatHoldsPage = {
   held_now: number[];
 };
 
+export type Announcement = {
+  id: number;
+  title: string;
+  body: string | null;
+  style: "banner" | "popup";
+  tone: "info" | "success" | "warning" | "danger";
+  placement: "site" | "dashboard" | "both";
+  link_url: string | null;
+  link_text: string | null;
+  version: string;
+  /** Admin only. */
+  is_active?: boolean;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  status?: "live" | "scheduled" | "ended" | "off";
+  created_by?: string | null;
+  updated_at?: string | null;
+};
+
 /* ---------- Appointments (staff book clients) ---------- */
 
 export type AppointmentStatus = "scheduled" | "attended" | "no_show" | "cancelled";

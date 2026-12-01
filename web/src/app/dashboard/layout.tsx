@@ -3,6 +3,7 @@ import { AppShell, SidebarNav } from "@/components/app/app-shell";
 import { CommandPalette } from "@/components/app/command-palette";
 import { NotificationMenu, NotificationMenuSkeleton } from "@/components/app/notification-menu";
 import { StaffSessionBanner } from "@/components/app/staff-session-banner";
+import { AnnouncementsSlot } from "@/components/site/announcements-slot";
 import { TeamSessionBanner } from "@/components/app/team-session-banner";
 import { UserMenu, UserMenuSkeleton } from "@/components/app/user-menu";
 import { loadNotifications } from "@/lib/actions/notifications";
@@ -27,6 +28,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
     >
       <Suspense fallback={null}>
         <StaffSession />
+      </Suspense>
+      <Suspense fallback={null}>
+        <AnnouncementsSlot where="dashboard" className="mb-6 overflow-hidden rounded-2xl" />
       </Suspense>
       {children}
     </AppShell>
