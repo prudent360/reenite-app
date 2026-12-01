@@ -159,9 +159,9 @@ class BankTransferTest extends TestCase
     public function test_only_reviewers_can_approve(): void
     {
         $reference = $this->submit()->json('data.reference');
-        $frontDesk = User::factory()->staff()->create()->assignRole(Role::FrontDesk->value);
+        $filingOfficer = User::factory()->staff()->create()->assignRole(Role::FilingOfficer->value);
 
-        $this->actingAs($frontDesk)->postJson("/api/v1/admin/finance/payments/{$reference}/approve")->assertForbidden();
+        $this->actingAs($filingOfficer)->postJson("/api/v1/admin/finance/payments/{$reference}/approve")->assertForbidden();
         $this->actingAs($this->customer)->postJson("/api/v1/admin/finance/payments/{$reference}/approve")->assertForbidden();
         $this->assertSame(PaymentStatus::AwaitingReview, Payment::firstWhere('reference', $reference)->status);
     }

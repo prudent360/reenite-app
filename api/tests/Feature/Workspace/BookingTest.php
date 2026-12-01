@@ -654,6 +654,7 @@ class BookingTest extends TestCase
         app(Settings::class)->set('bank_transfer.enabled', true);
         $finance = User::factory()->staff()->create()->assignRole(Role::Finance->value);
         $frontDesk = User::factory()->staff()->create()->assignRole(Role::FrontDesk->value);
+        $operations = User::factory()->staff()->create()->assignRole(Role::OperationsManager->value);
         $customer = User::factory()->create();
 
         $reference = $this->signIn($customer)->postJson('/api/v1/bookings', $this->roomBooking())->assertCreated()->json('data.reference');
@@ -665,7 +666,11 @@ class BookingTest extends TestCase
 
         Notification::assertSentTo($finance, StaffAlertNotification::class, fn (StaffAlertNotification $alert) => $alert->key === EmailTemplateKey::StaffTransferToReview
             && str_ends_with($alert->url, '/admin/finance/transfers'));
+        // Front Desk can approve transfers, so they get the one alert that links to the transfers page.
+        Notification::assertSentToTimes($frontDesk, StaffAlertNotification::class, 1);
         Notification::assertSentTo($frontDesk, StaffAlertNotification::class, fn (StaffAlertNotification $alert) => $alert->key === EmailTemplateKey::StaffTransferToReview
+            && str_ends_with($alert->url, '/admin/finance/transfers'));
+        Notification::assertSentTo($operations, StaffAlertNotification::class, fn (StaffAlertNotification $alert) => $alert->key === EmailTemplateKey::StaffTransferToReview
             && str_ends_with($alert->url, '/admin/bookings?view=table&filter=action'));
     }
 

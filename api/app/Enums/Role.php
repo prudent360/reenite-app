@@ -44,7 +44,11 @@ enum Role: string
                 'coupons.manage', 'mail.manage', 'compliance.manage', 'consultations.manage', 'appointments.manage',
             ],
             self::FilingOfficer => ['orders.view_assigned', 'customers.view', 'customers.impersonate', 'compliance.manage', 'consultations.view_assigned', 'appointments.manage'],
-            self::FrontDesk => ['bookings.manage', 'bookings.checkin', 'customers.view', 'customers.create', 'customers.impersonate', 'mail.manage', 'appointments.manage'],
+            self::FrontDesk => [
+                'bookings.manage', 'bookings.checkin', 'customers.view', 'customers.create', 'customers.impersonate', 'mail.manage', 'appointments.manage',
+                // Takes payments at the desk: sees payments, approves transfers, records and voids invoices. Refunds stay with Finance.
+                'payments.view', 'payments.verify', 'invoices.manage',
+            ],
             self::Finance => [
                 'payments.view', 'payments.verify', 'refunds.process', 'invoices.manage', 'reports.view', 'customers.view', 'customers.impersonate',
                 'coupons.manage',
