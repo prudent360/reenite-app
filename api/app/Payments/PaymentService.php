@@ -214,9 +214,10 @@ class PaymentService
     }
 
     /**
-     * Records proof of a bank transfer for Finance to review.
+     * Records a bank transfer for Finance to review. The receipt is optional; without one, Finance
+     * matches the sender name, date and amount against the bank statement.
      */
-    public function submitBankTransfer(Invoice $invoice, User $customer, UploadedFile $proof, string $senderName, string $transferredOn): Payment
+    public function submitBankTransfer(Invoice $invoice, User $customer, ?UploadedFile $proof, string $senderName, string $transferredOn): Payment
     {
         abort_unless($this->settings->get('bank_transfer.enabled', false), 422, 'Bank transfer is not available right now.');
         $this->assertPayable($invoice);
@@ -232,10 +233,12 @@ class PaymentService
             'status' => PaymentStatus::AwaitingReview,
             'sender_name' => $senderName,
             'transferred_on' => $transferredOn,
-            'proof_name' => $proof->getClientOriginalName(),
+            'proof_name' => $proof?->getClientOriginalName(),
         ]);
 
-        $payment->update(['proof_path' => $proof->storeAs('payment-proofs', $payment->reference.'.'.$proof->extension(), 'local')]);
+        if ($proof) {
+            $payment->update(['proof_path' => $proof->storeAs('payment-proofs', $payment->reference.'.'.$proof->extension(), 'local')]);
+        }
 
         $customer->notify(new TransferReceivedNotification($payment));
         $values = ['invoice_number' => $invoice->number, 'amount' => Money::format($payment->amount), 'customer_name' => $customer->name];

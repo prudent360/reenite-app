@@ -113,7 +113,7 @@ class BillingController extends Controller
     {
         $this->authorizeOwner($request, $invoice->user_id);
         $validated = $request->validate([
-            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', UploadLimit::rule()],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', UploadLimit::rule()],
             'sender_name' => ['required', 'string', 'max:150'],
             'transferred_on' => ['required', 'date', 'before_or_equal:today', 'after:-60 days'],
         ], [

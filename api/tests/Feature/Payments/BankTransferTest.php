@@ -70,6 +70,23 @@ class BankTransferTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson("/api/v1/billing/payments/{$reference}/proof")->assertNotFound();
     }
 
+    public function test_a_receipt_is_optional(): void
+    {
+        $reference = $this->actingAs($this->customer)->post("/api/v1/billing/invoices/{$this->invoice->id}/bank-transfer", [
+            'sender_name' => 'Aniekan Bassey',
+            'transferred_on' => now()->toDateString(),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'awaiting_review')
+            ->assertJsonPath('data.has_proof', false)
+            ->json('data.reference');
+
+        $payment = Payment::firstWhere('reference', $reference);
+        $this->assertNull($payment->proof_path);
+        Notification::assertSentTo($this->customer, TransferReceivedNotification::class);
+        $this->actingAs($this->finance)->get("/api/v1/admin/finance/payments/{$reference}/proof")->assertNotFound();
+    }
+
     public function test_upload_validation(): void
     {
         $this->submit(['proof' => UploadedFile::fake()->create('virus.exe', 10), 'transferred_on' => now()->addDay()->toDateString()])

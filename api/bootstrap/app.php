@@ -45,7 +45,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Unhandled errors go to Sentry when SENTRY_LARAVEL_DSN is set; nothing is sent without it.
-        Integration::handles($exceptions);
+        // The class check keeps error pages working if the package is ever missing on the server.
+        if (class_exists(Integration::class)) {
+            Integration::handles($exceptions);
+        }
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

@@ -20,12 +20,12 @@ export async function startPayment(invoiceId: number, gateway: string, saveCard 
 export async function submitBankTransfer(invoiceId: number, _prev: FormState, formData: FormData): Promise<FormState> {
   const values = { sender_name: String(formData.get("sender_name") ?? ""), transferred_on: String(formData.get("transferred_on") ?? "") };
   const proof = formData.get("proof");
-  if (!(proof instanceof File) || proof.size === 0) {
-    return { ok: false, errors: { proof: ["Attach a photo or PDF of your transfer receipt."] }, values };
-  }
 
   const form = new FormData();
-  form.set("proof", proof, proof.name);
+  // The receipt is optional: only sent when one was chosen.
+  if (proof instanceof File && proof.size > 0) {
+    form.set("proof", proof, proof.name);
+  }
   form.set("sender_name", values.sender_name);
   form.set("transferred_on", values.transferred_on);
 

@@ -241,7 +241,7 @@ function BankTransferForm({ invoice, options, transfer }: { invoice: Invoice; op
         )}
         <div className="space-y-1.5">
           <label htmlFor="proof" className="text-sm font-medium text-foreground">
-            Proof of payment
+            Proof of payment <span className="font-normal text-muted">(optional)</span>
           </label>
           <label
             htmlFor="proof"
@@ -252,9 +252,8 @@ function BankTransferForm({ invoice, options, transfer }: { invoice: Invoice; op
           >
             <Upload className="size-5 text-brand-500" />
             <span className="font-medium text-foreground">Choose a screenshot, photo or PDF</span>
-            <span className="text-xs text-muted">JPG, PNG, WebP or PDF, up to {MAX_UPLOAD_LABEL}</span>
+            <span className="text-xs text-muted">JPG, PNG, WebP or PDF, up to {MAX_UPLOAD_LABEL}. A receipt helps us confirm your transfer faster.</span>
             <input id="proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
-              required
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 const tooLarge = file && uploadTooLarge(file, "The file");
