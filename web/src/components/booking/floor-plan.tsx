@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import type { SeatMap } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -194,10 +195,47 @@ function Lounge() {
   );
 }
 
+/** The room's drawn width; it's scaled down to fit narrower cards rather than scrolling sideways. */
+const ROOM_WIDTH = 900;
+
+/**
+ * Shows `children` at `width` pixels wide, scaled down to fit its container. Measured before paint,
+ * and re-measured when the container resizes.
+ */
+function FitToWidth({ width, children }: { width: number; children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, height: 0 });
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!outer.current || !inner.current) return;
+      const scale = Math.min(1, outer.current.clientWidth / width);
+      setFit({ scale, height: inner.current.offsetHeight * scale });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (outer.current) observer.observe(outer.current);
+    if (inner.current) observer.observe(inner.current);
+    return () => observer.disconnect();
+  }, [width]);
+
+  return (
+    <div ref={outer} className="relative w-full overflow-hidden" style={{ height: fit.height || undefined }}>
+      <div ref={inner} style={{ width, transform: `scale(${fit.scale})`, transformOrigin: "top left" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The workspace drawn as a room, like the printed seating plan: Zone C (meeting table, lounge and
  * the C Table), Zone B (four shared tables) and Zone A (the wall workstation), with the walkways
  * between them and the entrance at the bottom.
+ *
+ * Wide enough (tablets and up), the whole room shows, scaled to fit. On phones, where that would
+ * make the seats too small to tap, the zones stack one under another instead. Never scrolls sideways.
  */
 export function FloorPlan({ seats, picked, onToggle }: { seats: Seat[]; picked: number[]; onToggle: (id: number) => void }) {
   const byLabel = new Map(seats.map((seat) => [seat.label.toUpperCase(), seat]));
@@ -213,78 +251,99 @@ export function FloorPlan({ seats, picked, onToggle }: { seats: Seat[]; picked: 
   );
   const zoneB = ZONE_B_TABLES.flatMap(([, left, right]) => [left, right]);
 
-  return (
-    <div className="space-y-4">
-      <div className="-mx-5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0">
-        <div className="min-w-[820px] rounded-2xl border-2 border-[#4b5563] bg-[#f5f1ea] px-4 pb-5 pt-4">
-          <p className="mb-4 text-center text-lg font-semibold text-[#55595f]">Rear of workspace</p>
-
-          <div className="grid grid-cols-[1fr_32px_1fr_32px_1fr] gap-x-2">
-            {/* Zone C: meeting and lounge */}
-            <div>
-              <ZoneChip title="Zone C: Meeting & lounge" free={free(ZONE_C)} total={ZONE_C.length} />
-              <div className="flex items-center justify-center">
-                {chair("C05", "right", "armchair")}
-                <Wood className="-mx-1 h-32 w-20" />
-                {chair("C06", "left", "armchair")}
-              </div>
-              <Lounge />
-              <div className="flex items-center justify-center">
-                <div className="flex flex-col gap-3">
-                  {chair("C01", "right", "tub")}
-                  {chair("C02", "right", "tub")}
-                </div>
-                <Wood className="-mx-1 h-44 w-28 flex-col text-lg leading-tight">
-                  C Table
-                  <span className="text-sm font-medium">(4 seater)</span>
-                </Wood>
-                <div className="flex flex-col gap-3">
-                  {chair("C03", "left", "tub")}
-                  {chair("C04", "left", "tub")}
-                </div>
-              </div>
-            </div>
-
-            <Walkway />
-
-            {/* Zone B: shared tables */}
-            <div>
-              <ZoneChip title="Zone B: Shared tables" free={free(zoneB)} total={zoneB.length} />
-              <div className="flex flex-col items-center gap-8">
-                {ZONE_B_TABLES.map(([table, left, right]) => (
-                  <div key={table} className="flex items-center">
-                    {chair(left, "right", "armchair")}
-                    <Wood className="-mx-1 h-28 w-28 text-lg">{table}</Wood>
-                    {chair(right, "left", "armchair")}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <Walkway />
-
-            {/* Zone A: the wall workstation, with the seat names written on the desk as in the plan */}
-            <div>
-              <ZoneChip title="Zone A: Wall workstation" free={free(ZONE_A)} total={ZONE_A.length} />
-              <div className="flex justify-center">
-                <div className="flex flex-col gap-2">{ZONE_A.map((label) => chair(label, "right", "office", false))}</div>
-                <Wood className="-ml-1 flex-col justify-around gap-2 px-5 py-0">
-                  {ZONE_A.map((label) => (
-                    <span key={label} className={cn("flex h-14 items-center text-lg sm:h-16", seatState(seat(label), isPicked(label)) === "selected" && "text-[#2f7446]")}>
-                      {label}
-                    </span>
-                  ))}
-                </Wood>
-                <div className="ml-2 w-1.5 rounded-full bg-[#6b7280]" aria-hidden />
-              </div>
-            </div>
-          </div>
-
-          <p className="mt-5 flex flex-col items-center gap-1 text-sm font-medium text-[#4b5563]">
-            <ArrowUp className="size-4" />
-            <span className="rounded-full bg-[#c9d6ef] px-4 py-1 text-[#1e2a4a]">Entrance side</span>
-          </p>
+  const zoneC = (
+    <div>
+      <ZoneChip title="Zone C: Meeting & lounge" free={free(ZONE_C)} total={ZONE_C.length} />
+      <div className="flex items-center justify-center">
+        {chair("C05", "right", "armchair")}
+        <Wood className="-mx-1 h-32 w-20" />
+        {chair("C06", "left", "armchair")}
+      </div>
+      <Lounge />
+      <div className="flex items-center justify-center">
+        <div className="flex flex-col gap-3">
+          {chair("C01", "right", "tub")}
+          {chair("C02", "right", "tub")}
         </div>
+        <Wood className="-mx-1 h-44 w-28 flex-col text-lg leading-tight">
+          C Table
+          <span className="text-sm font-medium">(4 seater)</span>
+        </Wood>
+        <div className="flex flex-col gap-3">
+          {chair("C03", "left", "tub")}
+          {chair("C04", "left", "tub")}
+        </div>
+      </div>
+    </div>
+  );
+
+  const zoneBTables = (
+    <div>
+      <ZoneChip title="Zone B: Shared tables" free={free(zoneB)} total={zoneB.length} />
+      <div className="flex flex-col items-center gap-8">
+        {ZONE_B_TABLES.map(([table, left, right]) => (
+          <div key={table} className="flex items-center">
+            {chair(left, "right", "armchair")}
+            <Wood className="-mx-1 h-28 w-28 text-lg">{table}</Wood>
+            {chair(right, "left", "armchair")}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // The wall workstation, with the seat names written on the desk as in the plan.
+  const zoneA = (
+    <div>
+      <ZoneChip title="Zone A: Wall workstation" free={free(ZONE_A)} total={ZONE_A.length} />
+      <div className="flex justify-center">
+        <div className="flex flex-col gap-2">{ZONE_A.map((label) => chair(label, "right", "office", false))}</div>
+        <Wood className="-ml-1 flex-col justify-around gap-2 px-5 py-0">
+          {ZONE_A.map((label) => (
+            <span key={label} className={cn("flex h-14 items-center text-lg sm:h-16", seatState(seat(label), isPicked(label)) === "selected" && "text-[#2f7446]")}>
+              {label}
+            </span>
+          ))}
+        </Wood>
+        <div className="ml-2 w-1.5 rounded-full bg-[#6b7280]" aria-hidden />
+      </div>
+    </div>
+  );
+
+  const entrance = (
+    <p className="mt-5 flex flex-col items-center gap-1 text-sm font-medium text-[#4b5563]">
+      <ArrowUp className="size-4" />
+      <span className="rounded-full bg-[#c9d6ef] px-4 py-1 text-[#1e2a4a]">Entrance side</span>
+    </p>
+  );
+
+  return (
+    <div className="@container space-y-4">
+      {/* Tablets and up: the whole room, scaled to fit the card. */}
+      <div className="hidden @min-[600px]:block">
+        <FitToWidth width={ROOM_WIDTH}>
+          <div className="rounded-2xl border-2 border-[#4b5563] bg-[#f5f1ea] px-4 pb-5 pt-4">
+            <p className="mb-4 text-center text-lg font-semibold text-[#55595f]">Rear of workspace</p>
+            <div className="grid grid-cols-[1fr_32px_1fr_32px_1fr] gap-x-2">
+              {zoneC}
+              <Walkway />
+              {zoneBTables}
+              <Walkway />
+              {zoneA}
+            </div>
+            {entrance}
+          </div>
+        </FitToWidth>
+      </div>
+
+      {/* Phones: one zone under another, full size so every seat is easy to tap. */}
+      <div className="space-y-3 @min-[600px]:hidden">
+        <p className="text-center text-[13px] text-muted">The room from the rear to the entrance: Zone C on the left, Zone B in the middle, Zone A along the wall.</p>
+        {[zoneC, zoneBTables, zoneA].map((zone, index) => (
+          <div key={index} className="rounded-2xl border border-[#d8d2c7] bg-[#f5f1ea] px-3 py-4">
+            {zone}
+          </div>
+        ))}
       </div>
 
       {extra.length > 0 && (
