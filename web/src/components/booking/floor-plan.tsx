@@ -333,15 +333,16 @@ export function FloorPlan({ seats, picked = [], onToggle }: { seats: Seat[]; pic
 }
 
 /** The seat states, as drawn on the plan. "Selected" only shows where seats can be picked. */
-export function SeatLegend({ className, picking = true }: { className?: string; picking?: boolean }) {
+/** With `wholeRoom` (a private office), there are no held seats, so Reserved and its note are left out. */
+export function SeatLegend({ className, picking = true, wholeRoom = false }: { className?: string; picking?: boolean; wholeRoom?: boolean }) {
   const states = (
     [
       ["available", "Available"],
-      ["selected", "Selected"],
+      ["selected", wholeRoom ? "Your booking" : "Selected"],
       ["booked", "Booked"],
       ["reserved", "Reserved"],
     ] satisfies [SeatState, string][]
-  ).filter(([state]) => picking || state !== "selected");
+  ).filter(([state]) => (picking || state !== "selected") && !(wholeRoom && state === "reserved"));
   return (
     <ul className={cn("flex flex-wrap items-center gap-x-5 gap-y-2", className)} aria-label="Seat colours">
       {states.map(([state, label]) => (
@@ -350,7 +351,7 @@ export function SeatLegend({ className, picking = true }: { className?: string; 
           {label}
         </li>
       ))}
-      <li className="text-[13px] text-muted">Reserved seats are held for someone paying, or kept for a member, and may free up.</li>
+      {!wholeRoom && <li className="text-[13px] text-muted">Reserved seats are held for someone paying, or kept for a member, and may free up.</li>}
     </ul>
   );
 }

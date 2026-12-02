@@ -48,13 +48,20 @@ export default async function BookSpacePage({ params, searchParams }: PageProps<
 /** The space's walkthrough video and, for the hot desk, the 3D and 2D views. Nothing when it has neither. */
 async function TourSection({ slug }: { slug: string }) {
   const tour = await getWorkspaceTour(slug);
-  if (!tour) return null;
+  const office = tour?.space.layout === "private_office";
+  // The office drawing is already in the booking form above; the tour adds something only with a video.
+  if (!tour || (office && !tour.video)) return null;
+  const description = office
+    ? "Watch the walkthrough, or switch to the plan of the office."
+    : tour.video
+      ? "Watch the walkthrough, or switch views to see the room and its seats."
+      : "Turn the room around in 3D, or switch to the flat plan.";
   return (
     <section className="mt-14" aria-labelledby="tour-heading">
       <h2 id="tour-heading" className="text-2xl font-bold text-foreground">
         Take a look around
       </h2>
-      <p className="mt-1 text-muted">{tour.video ? "Watch the walkthrough, or switch views to see the room and its seats." : "Turn the room around in 3D, or switch to the flat plan."}</p>
+      <p className="mt-1 text-muted">{description}</p>
       <WorkspaceTour tour={tour} className="mt-6" />
     </section>
   );

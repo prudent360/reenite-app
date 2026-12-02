@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import { Box, Map as MapIcon, PlayCircle } from "lucide-react";
 import { FloorPlan, SeatLegend } from "@/components/booking/floor-plan";
+import { PrivateOfficePlan } from "@/components/booking/private-office-plan";
 import { usesFloorPlan } from "@/lib/floor-plan-layout";
 import type { TourVideo, WorkspaceTour as Tour } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,14 @@ const VIEWS: { id: View; label: string; icon: typeof Box }[] = [
 export function WorkspaceTour({ tour, className }: { tour: Tour; className?: string }) {
   const [no3d, setNo3d] = useState(false);
   const hasPlan = usesFloorPlan(tour.seats);
-  const views = VIEWS.filter(({ id }) => (id === "video" ? Boolean(tour.video) : hasPlan && !(id === "3d" && no3d)));
-  const [chosen, setChosen] = useState<View>(tour.video ? "video" : "3d");
+  // The private office has a 2D drawing but no 3D model.
+  const office = !hasPlan && tour.space.layout === "private_office";
+  const views = VIEWS.filter(({ id }) => {
+    if (id === "video") return Boolean(tour.video);
+    if (id === "3d") return hasPlan && !no3d;
+    return hasPlan || office;
+  });
+  const [chosen, setChosen] = useState<View>(tour.video ? "video" : hasPlan ? "3d" : "2d");
   // If the chosen view went away (3D not supported on this device), fall back to the next one.
   const view = views.some(({ id }) => id === chosen) ? chosen : (views[0]?.id ?? "2d");
   const onUnsupported = useCallback(() => setNo3d(true), []);
@@ -75,7 +82,14 @@ export function WorkspaceTour({ tour, className }: { tour: Tour; className?: str
         )}
         {view === "2d" && (
           <div className="p-4 sm:p-6">
-            <FloorPlan seats={tour.seats} />
+            {office ? (
+              <div className="flex flex-col items-center gap-3 py-2">
+                <PrivateOfficePlan label={tour.space.name} className="max-w-[320px]" />
+                <p className="text-center text-sm text-muted">A desk, a chair and a door that closes. You book the whole room.</p>
+              </div>
+            ) : (
+              <FloorPlan seats={tour.seats} />
+            )}
           </div>
         )}
         {view === "3d" && <SeatLegend picking={false} className="border-t border-border px-4 py-3" />}

@@ -452,6 +452,8 @@ export type Space = {
   tour_video_url?: string | null;
   tour_video?: TourVideo | null;
   featured_on_home?: boolean;
+  /** Which drawing of the room to show, e.g. the private office. */
+  layout?: "private_office" | null;
   is_active: boolean;
   sort_order: number;
   location_id: number;
@@ -469,7 +471,7 @@ export type TourVideo = { provider: "youtube" | "vimeo" | "file"; url: string };
 
 /** What the public tour shows: the space, its video, and its seats as they are right now. */
 export type WorkspaceTour = {
-  space: { name: string; slug: string; summary: string | null; photo_url: string | null };
+  space: { name: string; slug: string; summary: string | null; photo_url: string | null; layout?: "private_office" | null };
   video: TourVideo | null;
   seats: SeatMap["seats"];
   free: number | null;

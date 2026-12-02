@@ -37,6 +37,7 @@ class SpaceResource extends JsonResource
             'requires_approval' => $this->requires_approval,
             'photo_url' => $this->photoUrl(),
             'tour_video_url' => $this->tour_video_url,
+            'layout' => $this->layout,
             'tour_video' => TourVideo::parse($this->tour_video_url),
             'featured_on_home' => (int) app(Settings::class)->get(TourVideo::HOME_SETTING) === $this->id,
             'is_active' => $this->is_active,

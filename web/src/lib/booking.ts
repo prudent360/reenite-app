@@ -73,7 +73,7 @@ export async function getWorkspaceTour(slug?: string): Promise<WorkspaceTour | n
     }
     cacheLife("minutes");
     const tour = ((await response.json()) as { data: WorkspaceTour | null }).data;
-    return tour && (tour.video || usesFloorPlan(tour.seats)) ? tour : null;
+    return tour && (tour.video || usesFloorPlan(tour.seats) || tour.space.layout === "private_office") ? tour : null;
   } catch (error) {
     console.error(error);
     cacheLife(RETRY_SOON);

@@ -9,7 +9,8 @@ import { Alert, Card, CardHeader } from "@/components/ui/card";
 import { TextField, TextareaField } from "@/components/ui/form";
 import { DotLoader } from "@/components/ui/loader";
 import { WaitlistJoin } from "@/components/booking/waitlist-join";
-import { FloorPlan, SeatLegend, seatState, usesFloorPlan } from "@/components/booking/floor-plan";
+import { FloorPlan, SeatLegend, seatState, usesFloorPlan, type SeatState } from "@/components/booking/floor-plan";
+import { PrivateOfficePlan } from "@/components/booking/private-office-plan";
 import { createBooking, getAvailability, getQuote, getSeatMap, type BookingInput } from "@/lib/actions/bookings";
 import { bookingToday, formatWhen, type BookingPreset } from "@/lib/booking-format";
 import type { BookingQuote, DayAvailability, RateUnit, SeatMap, Space, User } from "@/lib/types";
@@ -496,6 +497,7 @@ export function BookForm({
         </Card>
 
         {shared && (loadingSeats || hasSeats) && seatPicker()}
+        {!shared && space.layout === "private_office" && officePlan()}
 
         {(space.addons ?? []).length > 0 && (
           <Card>
@@ -542,6 +544,30 @@ export function BookForm({
           </Button>
         </div>
       </>
+    );
+  }
+
+  /** The private office drawing: booked as a whole room, so it shows whether it's free at the chosen time. */
+  function officePlan() {
+    const fullyBooked = !loadingDay && (Boolean(shownDay?.closed) || starts.length === 0);
+    const state: SeatState = fullyBooked ? "booked" : chosenStart ? "selected" : "available";
+    const caption = fullyBooked
+      ? "Not free for this booking that day. Try another date or a shorter booking."
+      : chosenStart
+        ? `The whole office is yours from ${formatClock(chosenStart)}: the desk, the chair and a door that closes.`
+        : "Free that day. Choose a start time to make it yours.";
+
+    return (
+      <Card>
+        <CardHeader title="Your office" description="You book the whole room, so there's no seat to pick." />
+        <div className="flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-6">
+          <PrivateOfficePlan state={state} label={space.name} className="max-w-[220px] shrink-0" />
+          <div className="space-y-3">
+            <p className="text-sm text-foreground">{caption}</p>
+            <SeatLegend picking wholeRoom />
+          </div>
+        </div>
+      </Card>
     );
   }
 

@@ -96,6 +96,18 @@ class WorkspaceTourTest extends TestCase
         $this->getJson('/api/v1/workspace/tour')->assertOk()->assertJsonPath('data', null);
     }
 
+    public function test_staff_choose_a_room_drawing_and_the_tour_reports_it(): void
+    {
+        $office = $this->hotDesk(['name' => 'Private Office', 'slug' => 'private-office']);
+
+        $this->actingAs($this->manager)->putJson("/api/v1/admin/workspace/spaces/{$office->id}", $this->payload($office, ['layout' => 'castle']))
+            ->assertUnprocessable()->assertJsonValidationErrors('layout');
+        $this->actingAs($this->manager)->putJson("/api/v1/admin/workspace/spaces/{$office->id}", $this->payload($office, ['layout' => 'private_office']))
+            ->assertOk()->assertJsonPath('data.layout', 'private_office');
+
+        $this->getJson('/api/v1/workspace/tour?space=private-office')->assertOk()->assertJsonPath('data.space.layout', 'private_office');
+    }
+
     public function test_the_public_tour_shows_the_video_and_the_seats_right_now(): void
     {
         $desk = $this->hotDesk(['tour_video_url' => 'https://vimeo.com/76979871']);

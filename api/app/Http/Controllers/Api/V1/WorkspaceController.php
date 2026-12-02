@@ -79,7 +79,7 @@ class WorkspaceController extends Controller
         $seatMap = $seatPlanner->usesSeats($space) ? $seatPlanner->seatMap($space, $now, $now->addHour()) : ['seats' => [], 'free' => null];
 
         return response()->json(['data' => [
-            'space' => ['name' => $space->name, 'slug' => $space->slug, 'summary' => $space->summary, 'photo_url' => $space->photoUrl()],
+            'space' => ['name' => $space->name, 'slug' => $space->slug, 'summary' => $space->summary, 'photo_url' => $space->photoUrl(), 'layout' => $space->layout],
             'video' => TourVideo::parse($space->tour_video_url),
             'seats' => $seatMap['seats'],
             'free' => $seatMap['free'],

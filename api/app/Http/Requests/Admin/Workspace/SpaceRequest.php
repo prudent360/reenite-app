@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Workspace;
 
 use App\Models\Addon;
+use App\Models\Space;
 use App\Models\SpaceRate;
 use App\Workspace\OpeningHours;
 use App\Workspace\TourVideo;
@@ -52,6 +53,7 @@ class SpaceRequest extends FormRequest
                 }
             }],
             'feature_tour_on_home' => ['boolean'],
+            'layout' => ['nullable', Rule::in(Space::LAYOUTS)],
             'rates' => ['required', 'array', 'min:1', 'max:4'],
             'rates.*.unit' => ['required', Rule::in(SpaceRate::UNITS), 'distinct'],
             'rates.*.price' => ['required', 'integer', 'min:0', 'max:10000000000'],

@@ -43,6 +43,7 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
     requires_approval: space?.requires_approval ?? false,
     tour_video_url: space?.tour_video_url ?? "",
     feature_tour_on_home: space?.featured_on_home ?? false,
+    layout: space?.layout ?? "",
   });
   const [rates, setRates] = useState<Partial<Record<RateUnit, { price: string; is_active: boolean }>>>(() =>
     Object.fromEntries((space?.rates ?? [{ unit: "hour" as RateUnit, price: 0, is_active: true }]).map((rate) => [rate.unit, { price: rate.price ? toNaira(rate.price) : "", is_active: rate.is_active }])),
@@ -78,6 +79,7 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
         summary: form.summary || null,
         description: form.description || null,
         tour_video_url: form.tour_video_url.trim() || null,
+        layout: form.layout || null,
         rates: Object.entries(rates).map(([unit, rate]) => ({ unit, price: toKobo(rate!.price), is_active: rate!.is_active })),
         hours: ownHours ? hours : null,
         amenities,
@@ -289,6 +291,12 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
             placeholder="https://youtu.be/..."
             hint="Upload the walkthrough to YouTube (it can be unlisted) or Vimeo and paste the link. A link to an .mp4 file works too."
           />
+          {!shared && (
+            <SelectField label="Room drawing" name="layout" value={form.layout} onChange={set("layout")} error={error("layout")} hint="Shown when booking and in the 2D tour, coloured by whether it's free.">
+              <option value="">None</option>
+              <option value="private_office">Private office (desk, chair, door)</option>
+            </SelectField>
+          )}
           <SwitchField
             label="Show on the homepage"
             description="The homepage's Take a tour section shows this space. Only one space at a time."
