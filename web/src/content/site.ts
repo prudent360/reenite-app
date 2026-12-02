@@ -264,11 +264,15 @@ export const socials = [
   { label: "X", href: "https://x.com/reenitenig" },
 ];
 
-/** Reenite Academy. Scholarships are applied for on this site, at /scholarships (set up in Admin, Scholarships). */
+/**
+ * Reenite Academy. The /scholarships page explains the programme and links to the Google Form people apply with.
+ * Paste the form's share link into applyUrl; while it's empty the page says applications aren't open yet.
+ */
 export const academy = {
   name: "Reenite Academy",
   programme: "Tech Scholarship Program 2026",
   url: "/scholarships",
+  applyUrl: "",
   tracks: ["Data Analysis", "UI/UX Design", "Cybersecurity"],
 };
 

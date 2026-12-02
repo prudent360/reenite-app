@@ -58,9 +58,6 @@ enum EmailTemplateKey: string
     case AppointmentChanged = 'appointment_changed';
     case AppointmentCancelled = 'appointment_cancelled';
     case DocumentToSign = 'document_to_sign';
-    case ScholarshipSubmitted = 'scholarship_submitted';
-    case ScholarshipStatusChanged = 'scholarship_status_changed';
-    case ScholarshipDraftReminder = 'scholarship_draft_reminder';
     case StaffOrderAssigned = 'staff_order_assigned';
     case StaffTransferToReview = 'staff_transfer_to_review';
     case StaffNewBooking = 'staff_new_booking';
@@ -73,7 +70,7 @@ enum EmailTemplateKey: string
     /**
      * Groups in the order the editor lists them.
      */
-    public const GROUPS = ['Account', 'Billing', 'Orders', 'Bookings', 'Passes and memberships', 'Virtual office', 'Compliance', 'Consultations', 'Appointments', 'Documents', 'Scholarships', 'Staff alerts'];
+    public const GROUPS = ['Account', 'Billing', 'Orders', 'Bookings', 'Passes and memberships', 'Virtual office', 'Compliance', 'Consultations', 'Appointments', 'Documents', 'Staff alerts'];
 
     public function group(): string
     {
@@ -92,7 +89,6 @@ enum EmailTemplateKey: string
             self::StaffOrderAssigned, self::StaffTransferToReview, self::StaffNewBooking, self::StaffBookingRequest, self::StaffMailRequest, self::StaffBookRequest, self::StaffNewConsultation,
             self::StaffAppointmentReschedule => 'Staff alerts',
             self::DocumentToSign => 'Documents',
-            self::ScholarshipSubmitted, self::ScholarshipStatusChanged, self::ScholarshipDraftReminder => 'Scholarships',
         };
     }
 
@@ -166,9 +162,6 @@ enum EmailTemplateKey: string
             self::StaffAppointmentReschedule => 'Client asked to reschedule',
             self::StaffMailRequest => 'Mail request from a customer',
             self::StaffBookRequest => 'Library book requested',
-            self::ScholarshipSubmitted => 'Scholarship application received',
-            self::ScholarshipStatusChanged => 'Scholarship application update',
-            self::ScholarshipDraftReminder => 'Scholarship deadline reminder',
         };
     }
 
@@ -232,9 +225,6 @@ enum EmailTemplateKey: string
             self::AppointmentCancelled => 'Sent when staff cancel an appointment.',
             self::StaffAppointmentReschedule => 'Tells the staff member running an appointment that the client asked to reschedule.',
             self::StaffBookRequest => 'Tells the front desk a customer has requested a library book to collect.',
-            self::ScholarshipSubmitted => 'Sent when someone submits a scholarship application.',
-            self::ScholarshipStatusChanged => 'Sent when staff move an application on (shortlisted, interview, accepted, waitlisted or not selected), with their message.',
-            self::ScholarshipDraftReminder => 'Sent once to people with an unfinished application, 2 days before the deadline.',
             self::StaffMailRequest => 'Tells the front desk a customer wants mail collected, forwarded, scanned or shredded.',
         };
     }
@@ -261,7 +251,6 @@ enum EmailTemplateKey: string
             self::RenewalUpcoming => ['first_name', 'plan_name', 'renews_on', 'amount'],
             self::RenewalFailed => ['first_name', 'plan_name', 'amount'],
             self::OrderUpdated => ['first_name', 'service_name', 'order_reference', 'stage_name'],
-            self::ScholarshipStatusChanged => ['first_name', 'programme_title', 'status'],
             self::InfoRequested => ['first_name', 'service_name', 'order_reference'],
             self::OrderCompleted => ['first_name', 'service_name', 'order_reference'],
             self::MailReceived => ['first_name', 'mail_kind', 'sender', 'mailbox_number'],
@@ -296,9 +285,6 @@ enum EmailTemplateKey: string
             self::RenewalFailed => "{{app_name}}: Hi {{first_name}}, we couldn't renew your {{plan_name}} ({{amount}}). Please update your card from your dashboard.",
             self::PassExpiring => '{{app_name}}: Hi {{first_name}}, you have {{credits_left}} left on your {{pass_name}}, valid until {{valid_until}}.',
             self::OrderUpdated => '{{app_name}}: Hi {{first_name}}, your {{service_name}} order {{order_reference}} is now at: {{stage_name}}.',
-            self::ScholarshipSubmitted => '{{app_name}}: Hi {{first_name}}, we received your {{programme_title}} application ({{application_reference}}). We will be in touch.',
-            self::ScholarshipStatusChanged => '{{app_name}}: Hi {{first_name}}, your {{programme_title}} application is now: {{status}}. Details in your dashboard.',
-            self::ScholarshipDraftReminder => '{{app_name}}: Hi {{first_name}}, your {{programme_title}} application is not submitted yet. The deadline is {{deadline}}.',
             self::InfoRequested => '{{app_name}}: Hi {{first_name}}, we need some information for your {{service_name}} order {{order_reference}}. Please check your dashboard.',
             self::OrderCompleted => '{{app_name}}: Good news, {{first_name}}! Your {{service_name}} order {{order_reference}} is complete. Your documents are in your dashboard.',
             self::MailReceived => '{{app_name}}: Hi {{first_name}}, a {{mail_kind}} from {{sender}} arrived for mailbox {{mailbox_number}}.',
@@ -398,9 +384,6 @@ enum EmailTemplateKey: string
             self::DocumentToSign => $common + ['document_title' => 'Name of the document'],
             self::MailReceived, self::MailScanned => $common + $mail,
             self::StaffBookRequest => $common + ['customer_name' => 'Customer', 'book_title' => 'Book', 'book_author' => 'Author'],
-            self::ScholarshipSubmitted => $common + ['programme_title' => 'Scholarship', 'application_reference' => 'Application number'],
-            self::ScholarshipStatusChanged => $common + ['programme_title' => 'Scholarship', 'application_reference' => 'Application number', 'status' => 'New status', 'message' => 'The message staff wrote (or the standard one for the status)'],
-            self::ScholarshipDraftReminder => $common + ['programme_title' => 'Scholarship', 'deadline' => 'Closing date and time'],
             self::StaffMailRequest => $common + $mail + ['customer_name' => 'Customer', 'request' => 'What they asked for', 'request_note' => 'Their note, e.g. a forwarding address'],
             self::ComplianceDueSoon, self::ComplianceOverdue => $common + $compliance,
             self::ConsultationConfirmed, self::ConsultationReminder => $common + $consultation,
@@ -809,27 +792,6 @@ enum EmailTemplateKey: string
                 'body' => "You started booking {{item}} but didn't finish paying.\n\n{{detail}}",
                 'button_text' => 'Finish booking',
                 'footer' => "Changed your mind? No problem, you don't need to do anything.",
-            ],
-            self::ScholarshipSubmitted => [
-                'subject' => 'We received your {{programme_title}} application',
-                'heading' => 'Thanks for applying, {{first_name}}!',
-                'body' => "Your application for {{programme_title}} is in. Your application number is {{application_reference}}.\n\nWe'll review every application after the deadline and let you know what happens next. You can check your status at any time from your dashboard.",
-                'button_text' => 'View my application',
-                'footer' => null,
-            ],
-            self::ScholarshipStatusChanged => [
-                'subject' => 'Update on your {{programme_title}} application',
-                'heading' => 'Hi {{first_name}},',
-                'body' => "Your application for {{programme_title}} ({{application_reference}}) is now: {{status}}.\n\n{{message}}",
-                'button_text' => 'View my application',
-                'footer' => null,
-            ],
-            self::ScholarshipDraftReminder => [
-                'subject' => 'Your {{programme_title}} application is not submitted yet',
-                'heading' => "Don't miss the deadline, {{first_name}}",
-                'body' => "You started an application for {{programme_title}} but haven't submitted it yet. Applications close {{deadline}}.\n\nYour answers are saved, so you can pick up where you left off.",
-                'button_text' => 'Finish my application',
-                'footer' => null,
             ],
             self::StaffBookRequest => [
                 'subject' => 'Book request: {{book_title}} for {{customer_name}}',

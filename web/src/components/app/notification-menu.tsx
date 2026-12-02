@@ -15,7 +15,6 @@ import {
   Package,
   ShieldCheck,
   Ticket,
-  GraduationCap,
 } from "lucide-react";
 import { loadNotifications, markAllNotificationsRead, markNotificationRead } from "@/lib/actions/notifications";
 import type { AppNotification, NotificationFeed } from "@/lib/types";
@@ -35,7 +34,6 @@ const groupIcons: Record<string, ComponentType<{ className?: string }>> = {
   Consultations: MessagesSquare,
   Appointments: CalendarClock,
   Documents: FileSignature,
-  Scholarships: GraduationCap,
   "Staff alerts": Bell,
 };
 

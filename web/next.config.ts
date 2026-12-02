@@ -65,7 +65,14 @@ const oldBookingSiteRedirects = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   async redirects() {
-    return [...oldBookingSiteRedirects, ...Object.entries(wordpressRedirects).map(([source, destination]) => ({ source, destination, permanent: true }))];
+    return [
+      ...oldBookingSiteRedirects,
+      ...Object.entries(wordpressRedirects).map(([source, destination]) => ({ source, destination, permanent: true })),
+      // Scholarship applications moved to a Google Form (linked from /scholarships), so the old in-app pages go there.
+      { source: "/scholarships/:slug+", destination: "/scholarships", permanent: true },
+      { source: "/dashboard/scholarships/:path*", destination: "/scholarships", permanent: true },
+      { source: "/admin/scholarships/:path*", destination: "/admin", permanent: false },
+    ];
   },
   images: {
     remotePatterns: [

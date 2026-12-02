@@ -22,8 +22,6 @@ use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ReportController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\RolePermissionController;
-use App\Http\Controllers\Api\V1\Admin\ScholarshipApplicationController as AdminScholarshipApplicationController;
-use App\Http\Controllers\Api\V1\Admin\ScholarshipController as AdminScholarshipController;
 use App\Http\Controllers\Api\V1\Admin\ServiceBuilderController;
 use App\Http\Controllers\Api\V1\Admin\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\Admin\ServiceController;
@@ -76,7 +74,6 @@ use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\ReviewController;
-use App\Http\Controllers\Api\V1\ScholarshipController;
 use App\Http\Controllers\Api\V1\SelfCheckInController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TwoFactorController;
@@ -127,8 +124,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::post('check-in/{token}', [SelfCheckInController::class, 'store'])->middleware('throttle:10,1')->name('self-check-in.store');
 
     Route::get('library', [LibraryController::class, 'index'])->name('library.index');
-    Route::get('scholarships', [ScholarshipController::class, 'index'])->name('scholarships.index');
-    Route::get('scholarships/{slug}', [ScholarshipController::class, 'show'])->name('scholarships.show');
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
     Route::get('referrals/{code}', [ReferralController::class, 'lookup'])->middleware('throttle:30,1')->where('code', '[A-Za-z0-9]{4,16}')->name('referrals.lookup');
     Route::get('team-invitations/{token}', [TeamController::class, 'showInvitation'])->middleware('throttle:30,1')->name('team-invitations.show');
@@ -167,16 +162,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
         Route::post('profile/phone/code', [ProfileController::class, 'sendPhoneCode'])->middleware('throttle:5,10')->name('profile.phone.code');
         Route::get('referrals', [ReferralController::class, 'show'])->name('referrals.show');
-
-        Route::prefix('my-scholarships')->name('my-scholarships.')->group(function () {
-            Route::get('/', [ScholarshipController::class, 'mine'])->name('index');
-            Route::get('{slug}', [ScholarshipController::class, 'application'])->name('show');
-            Route::put('{slug}', [ScholarshipController::class, 'save'])->middleware('throttle:60,1')->name('save');
-            Route::post('{slug}/submit', [ScholarshipController::class, 'submit'])->middleware('throttle:10,1')->name('submit');
-            Route::post('{slug}/files', [ScholarshipController::class, 'upload'])->middleware('throttle:30,1')->name('files.store');
-            Route::get('{slug}/files/{file}', [ScholarshipController::class, 'download'])->name('files.show');
-            Route::delete('{slug}/files/{file}', [ScholarshipController::class, 'removeFile'])->name('files.destroy');
-        });
 
         Route::get('library/loans', [LibraryController::class, 'loans'])->name('library.loans.index');
         Route::post('library/books/{book}/request', [LibraryController::class, 'request'])->middleware('throttle:10,1')->name('library.request');
@@ -289,23 +274,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::get('/', [SeatHoldController::class, 'index'])->name('index');
                 Route::post('/', [SeatHoldController::class, 'store'])->name('store');
                 Route::delete('{hold}', [SeatHoldController::class, 'destroy'])->name('destroy');
-            });
-            Route::prefix('scholarships')->name('scholarships.')->middleware('permission:scholarships.manage')->group(function () {
-                Route::get('/', [AdminScholarshipController::class, 'index'])->name('index');
-                Route::post('/', [AdminScholarshipController::class, 'store'])->name('store');
-                Route::get('applications/{application}', [AdminScholarshipApplicationController::class, 'show'])->name('applications.show');
-                Route::put('applications/{application}/status', [AdminScholarshipApplicationController::class, 'status'])->name('applications.status');
-                Route::post('applications/{application}/notes', [AdminScholarshipApplicationController::class, 'note'])->name('applications.notes');
-                Route::get('applications/{application}/files/{file}', [AdminScholarshipApplicationController::class, 'download'])->name('applications.files.show');
-                Route::get('{programme}', [AdminScholarshipController::class, 'show'])->name('show');
-                Route::put('{programme}', [AdminScholarshipController::class, 'update'])->name('update');
-                Route::delete('{programme}', [AdminScholarshipController::class, 'destroy'])->name('destroy');
-                Route::post('{programme}/cover', [AdminScholarshipController::class, 'cover'])->name('cover');
-                Route::delete('{programme}/cover', [AdminScholarshipController::class, 'removeCover'])->name('cover.destroy');
-                Route::put('{programme}/fields', [AdminScholarshipController::class, 'fields'])->name('fields');
-                Route::get('{programme}/applications', [AdminScholarshipApplicationController::class, 'index'])->name('applications.index');
-                Route::get('{programme}/applications/export', [AdminScholarshipApplicationController::class, 'export'])->name('applications.export');
-                Route::post('{programme}/applications/status', [AdminScholarshipApplicationController::class, 'bulkStatus'])->name('applications.bulk-status');
             });
             Route::prefix('library')->name('library.')->group(function () {
                 Route::middleware('permission:workspace.manage')->group(function () {

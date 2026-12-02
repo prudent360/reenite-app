@@ -42,12 +42,6 @@ class FrontendLinks
         return self::base().'/check-in/'.$token;
     }
 
-    /** The applicant's own view of their scholarship application. */
-    public static function scholarshipApplication(string $slug): string
-    {
-        return self::base().'/dashboard/scholarships/'.$slug;
-    }
-
     public static function order(string $reference): string
     {
         return self::base().'/dashboard/orders/'.$reference;

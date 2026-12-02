@@ -5,7 +5,6 @@ use App\Compliance\ComplianceCalendar;
 use App\Consultations\ConsultationService;
 use App\Models\ActivityLog;
 use App\Payments\PaymentReminders;
-use App\Support\ScholarshipApplications;
 use App\Support\SystemHealth;
 use App\Workspace\BookingService;
 use App\Workspace\PlanService;
@@ -29,10 +28,6 @@ Artisan::command('bookings:complete', function (BookingService $bookings) {
 Artisan::command('bookings:remind-ending', function (BookingService $bookings) {
     $this->info($bookings->sendEndingReminders().' "ending soon" messages sent.');
 })->purpose('Tell customers their session is about to end');
-
-Artisan::command('scholarships:remind-drafts', function (ScholarshipApplications $applications) {
-    $this->info($applications->remindDrafts().' draft reminders sent.');
-})->purpose('Remind people with an unfinished scholarship application that the deadline is near');
 
 Artisan::command('bookings:remind', function (BookingService $bookings) {
     $this->info($bookings->sendReminders().' reminders sent.');
@@ -81,7 +76,6 @@ Schedule::command('bookings:expire-holds')->everyMinute()->withoutOverlapping()-
 Schedule::command('bookings:complete')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('bookings:remind-ending')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('bookings:remind')->hourly()->withoutOverlapping()->onOneServer();
-Schedule::command('scholarships:remind-drafts')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('consultations:expire-holds')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('consultations:remind')->hourly()->withoutOverlapping()->onOneServer();
 // Appointment reminders: the day before and about an hour before, so checked often.
