@@ -264,11 +264,11 @@ export const socials = [
   { label: "X", href: "https://x.com/reenitenig" },
 ];
 
-/** Reenite Academy, as published on scholarship.reenite.com. Confirm the tracks with the Academy team before launch. */
+/** Reenite Academy. Scholarships are applied for on this site, at /scholarships (set up in Admin, Scholarships). */
 export const academy = {
   name: "Reenite Academy",
   programme: "Tech Scholarship Program 2026",
-  url: "https://scholarship.reenite.com",
+  url: "/scholarships",
   tracks: ["Data Analysis", "UI/UX Design", "Cybersecurity"],
 };
 

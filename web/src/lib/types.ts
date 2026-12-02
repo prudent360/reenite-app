@@ -553,6 +553,11 @@ export type BookingQuote = {
   discount: number;
   discount_label: string | null;
   total: number;
+  /** A discount code typed in the form: what it takes off, or why it can't be used (not saved until booking). */
+  coupon: { code: string; discount: number; label: string } | null;
+  coupon_error: string | null;
+  /** The total after the code: what the customer pays. */
+  total_due: number;
   eligible_pass: { id: number; name: string; credits_needed: number; credits_left: number } | null;
   requires_approval: boolean;
   hold_minutes: number;
@@ -1323,4 +1328,64 @@ export type SessionMonitor = {
   generated_at: string;
   counts: { active: number; ending_soon: number; not_arrived: number; upcoming: number; checked_in: number };
   sessions: MonitorSession[];
+};
+
+/* ---------- Scholarships ---------- */
+
+export type ScholarshipFieldType = "section" | "text" | "textarea" | "number" | "email" | "phone" | "date" | "select" | "radio" | "checkbox" | "file";
+
+/** A question on a scholarship's application form. "section" is a heading that starts a new step. */
+export type ScholarshipField = {
+  id?: number;
+  key: string;
+  label: string;
+  type: ScholarshipFieldType;
+  options: string[];
+  placeholder: string | null;
+  help_text: string | null;
+  is_required: boolean;
+  max_words: number | null;
+};
+
+export type ScholarshipStatus = "draft" | "submitted" | "shortlisted" | "interview" | "accepted" | "waitlisted" | "not_selected";
+
+export type ScholarshipProgramme = {
+  id: number;
+  title: string;
+  slug: string;
+  summary: string | null;
+  description: string | null;
+  benefits: string[];
+  eligibility: string[];
+  faqs: { question: string; answer: string }[];
+  tracks: string[];
+  places: number | null;
+  cover_url: string | null;
+  opens_at: string | null;
+  closes_at: string | null;
+  starts_on: string | null;
+  is_published: boolean;
+  is_open: boolean;
+  phase: "draft" | "upcoming" | "open" | "closed";
+  sort_order: number;
+  form_fields?: ScholarshipField[];
+  /** Admin lists: applications at each status. */
+  application_counts?: Record<ScholarshipStatus, number>;
+};
+
+export type ScholarshipApplication = {
+  id: number;
+  reference: string | null;
+  status: ScholarshipStatus;
+  status_label: string;
+  track: string | null;
+  answers: Record<string, unknown>;
+  fields?: ScholarshipField[];
+  files?: { id: number; field_key: string; original_name: string; size: number }[];
+  submitted_at: string | null;
+  status_changed_at: string | null;
+  updated_at: string | null;
+  programme?: { id: number; title: string; slug: string; phase: ScholarshipProgramme["phase"]; is_open: boolean; closes_at: string | null; tracks: string[] };
+  applicant?: { id: number; name: string; email: string; phone: string | null };
+  events?: { id: number; type: "submitted" | "status" | "note"; status: ScholarshipStatus | null; status_label: string | null; body: string | null; is_internal: boolean; by: string | null; created_at: string | null }[];
 };

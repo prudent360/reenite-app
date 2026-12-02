@@ -16,6 +16,8 @@ export type BookingInput = {
   seat_ids?: number[];
   addons: { id: number; quantity: number }[];
   use_pass: boolean;
+  /** A discount code, priced in the quote and applied to the invoice when the booking is held. */
+  coupon_code?: string | null;
 };
 
 type Result<T> = FormState & { data?: T };

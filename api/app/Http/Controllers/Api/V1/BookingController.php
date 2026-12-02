@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Booking a space, for signed-in customers and guests. Guests reach their booking with the
@@ -35,12 +36,14 @@ class BookingController extends Controller
     /**
      * Prices a booking so the form can show the total before anything is held.
      */
-    public function quote(Request $request): JsonResponse
+    public function quote(Request $request, CouponService $coupons): JsonResponse
     {
-        $validated = $request->validate($this->bookingRules());
+        $validated = $request->validate($this->bookingRules() + ['coupon_code' => ['nullable', 'string', 'max:40']]);
         $space = $this->findSpace($validated['space']);
+        $customer = $this->customer($request);
 
-        $quote = $this->bookings->quote($space, $validated, $this->customer($request));
+        $quote = $this->bookings->quote($space, $validated, $customer);
+        [$coupon, $couponError] = $this->previewCoupon($coupons, $validated['coupon_code'] ?? null, $quote, $customer);
 
         return response()->json(['data' => [
             'starts_at' => $quote['starts_at']->toIso8601String(),
@@ -51,6 +54,10 @@ class BookingController extends Controller
             'discount' => $quote['discount'],
             'discount_label' => $quote['discount_label'],
             'total' => $quote['total'],
+            // A discount code typed in the form: what it takes off, or why it can't be used. Not saved until booking.
+            'coupon' => $coupon,
+            'coupon_error' => $couponError,
+            'total_due' => $quote['total'] - ($coupon['discount'] ?? 0),
             'eligible_pass' => $quote['eligible_pass'],
             'requires_approval' => $quote['requires_approval'],
             'hold_minutes' => BookingService::HOLD_MINUTES,
@@ -60,7 +67,7 @@ class BookingController extends Controller
     /**
      * Holds the slot. Guests give their name and email; signed-in customers book as themselves.
      */
-    public function store(Request $request, GuestCustomers $guests): JsonResponse
+    public function store(Request $request, GuestCustomers $guests, CouponService $coupons): JsonResponse
     {
         $this->bookings->assertOpen();
         $customer = $this->customer($request);
@@ -72,17 +79,65 @@ class BookingController extends Controller
             'name' => [Rule::requiredIf(! $customer), 'nullable', 'string', 'max:120'],
             'email' => [Rule::requiredIf(! $customer), 'nullable', 'string', 'email', 'max:255'],
             'phone' => [Rule::requiredIf(! $customer), 'nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s-]{7,20}$/'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
         ], ['phone.regex' => 'Enter a valid phone number.']);
 
         $space = $this->findSpace($validated['space']);
+        $code = filled($validated['coupon_code'] ?? null) ? (string) $validated['coupon_code'] : null;
+        if ($code) {
+            // Checked before anything is held, so a bad code is fixed in the form rather than after booking.
+            [, $couponError] = $this->previewCoupon($coupons, $code, $this->bookings->quote($space, $validated, $customer), $customer);
+            if ($couponError) {
+                throw ValidationException::withMessages(['coupon_code' => $couponError]);
+            }
+        }
+
         $customer ??= $guests->resolve($validated);
         $booking = $this->bookings->create($space, $validated, $customer);
+
+        if ($code && $booking->status === BookingStatus::Held && $booking->invoice_id) {
+            $booking->load(['invoice', 'user']);
+            try {
+                // A code covering the whole amount confirms the booking straight away.
+                $coupons->apply($booking->invoice, $code, $booking->user);
+                $booking->refresh();
+            } catch (ValidationException) {
+                // Only for limits that depend on the account (a guest who had already used it): the
+                // booking stands at full price, and the payment page says why when they try again.
+            }
+        }
 
         return response()->json([
             'data' => new BookingResource($booking->load(['space.location', 'addons', 'assignedSeats', 'invoice.payments'])),
             // The guest's key to this booking; signed-in customers can ignore it.
             'token' => $booking->manage_token,
         ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * What a typed discount code would take off this booking, or why it can't be used. Spaces that
+     * need approval and bookings already free take codes later, when there's something to pay.
+     *
+     * @param  array<string, mixed>  $quote
+     * @return array{0: array{code: string, discount: int, label: string}|null, 1: string|null}
+     */
+    private function previewCoupon(CouponService $coupons, ?string $code, array $quote, ?User $customer): array
+    {
+        if (! filled($code)) {
+            return [null, null];
+        }
+        if ($quote['requires_approval']) {
+            return [null, 'Add your code when you pay, once we\'ve approved the booking.'];
+        }
+        if ($quote['total'] === 0) {
+            return [null, 'This booking is already free, so there\'s nothing to take off.'];
+        }
+
+        try {
+            return [$coupons->preview((string) $code, 'bookings', $quote['total'], $customer), null];
+        } catch (ValidationException $exception) {
+            return [null, (string) collect($exception->errors())->flatten()->first()];
+        }
     }
 
     /**

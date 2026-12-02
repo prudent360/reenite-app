@@ -18,7 +18,7 @@ const wordpressRedirects: Record<string, string> = {
   "/privacy-policy-2": "/privacy",
   "/terms-of-use": "/terms",
   "/refund_returns": "/terms#cancellations",
-  "/scholarship-quiz": "https://scholarship.reenite.com",
+  "/scholarship-quiz": "/scholarships",
   "/shop": "/services",
   "/cart": "/services",
   "/checkout": "/services",

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, Clock, Minus, Plus, ShieldCheck, Ticket, Users } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, Clock, Minus, Plus, ShieldCheck, Ticket, TicketPercent, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, Card, CardHeader } from "@/components/ui/card";
 import { TextField, TextareaField } from "@/components/ui/form";
@@ -69,6 +69,9 @@ export function BookForm({
   const [seatMap, setSeatMap] = useState<SeatMap | null>(null);
   const [loadingSeats, startSeats] = useTransition();
   const [details, setDetails] = useState({ name: "", email: "", phone: "", notes: "" });
+  // The discount code being typed, and the one sent with the quote once the customer presses Apply.
+  const [codeText, setCodeText] = useState("");
+  const [couponCode, setCouponCode] = useState<string | null>(null);
 
   const [day, setDay] = useState<DayAvailability | null>(null);
   const [loadingDay, startDay] = useTransition();
@@ -133,8 +136,9 @@ export function BookForm({
       seat_ids: choosing && seatsMissing === 0 ? validPicks : [],
       addons: Object.entries(addons).filter(([, count]) => count > 0).map(([id, count]) => ({ id: Number(id), quantity: count })),
       use_pass: usePass,
+      coupon_code: couponCode,
     }),
-    [space.slug, date, unit, chosenStart, quantity, seats, choosing, seatsMissing, validPicks, addons, usePass],
+    [space.slug, date, unit, chosenStart, quantity, seats, choosing, seatsMissing, validPicks, addons, usePass, couponCode],
   );
 
   // Live price whenever the booking changes and is complete enough to price.
@@ -165,7 +169,8 @@ export function BookForm({
     setErrors({});
     setFormError(null);
     startSubmit(async () => {
-      const result = await createBooking({ ...input, notes: details.notes, ...(user ? {} : { name: details.name, email: details.email, phone: details.phone }) });
+      // Only a code the quote accepted goes with the booking.
+      const result = await createBooking({ ...input, coupon_code: shownQuote?.coupon?.code ?? null, notes: details.notes, ...(user ? {} : { name: details.name, email: details.email, phone: details.phone }) });
       if (result.ok && result.data) {
         router.push(inDashboard ? `/dashboard/workspace/${result.data.reference}` : `/bookings/${result.data.reference}?${new URLSearchParams({ token: result.data.token })}`);
         return;
@@ -188,9 +193,23 @@ export function BookForm({
 
   const holdLabel = shownQuote?.requires_approval
     ? "Request this booking"
-    : shownQuote && shownQuote.total === 0
+    : shownQuote && shownQuote.total_due === 0
       ? "Confirm booking"
-      : `Hold and pay ${shownQuote ? formatNaira(shownQuote.total) : ""}`;
+      : `Hold and pay ${shownQuote ? formatNaira(shownQuote.total_due) : ""}`;
+  const couponError = (shownQuote?.coupon_error ?? null) || fieldError("coupon_code") || null;
+
+  function applyCode() {
+    const code = codeText.trim().toUpperCase();
+    if (!code) return;
+    setErrors(({ coupon_code: _dropped, ...rest }) => rest);
+    setCouponCode(code);
+  }
+
+  function removeCode() {
+    setCouponCode(null);
+    setCodeText("");
+    setErrors(({ coupon_code: _dropped, ...rest }) => rest);
+  }
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -234,12 +253,25 @@ export function BookForm({
                     </span>
                   </div>
                 ))}
+                {shownQuote.coupon && (
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted">
+                      Code <span className="font-mono font-semibold text-foreground">{shownQuote.coupon.code}</span> ({shownQuote.coupon.label})
+                    </span>
+                    <span className="font-medium tabular-nums text-success">-{formatNaira(shownQuote.coupon.discount)}</span>
+                  </div>
+                )}
                 <div className="flex items-baseline justify-between border-t border-border pt-3">
                   <span className="font-semibold text-foreground">Total</span>
-                  <span className="text-2xl font-bold text-foreground">{formatNaira(shownQuote.total)}</span>
+                  <span className="text-right">
+                    {shownQuote.coupon && <span className="mr-2 text-sm text-muted line-through">{formatNaira(shownQuote.total)}</span>}
+                    <span className="text-2xl font-bold text-foreground">{formatNaira(shownQuote.total_due)}</span>
+                  </span>
                 </div>
               </div>
             )}
+
+            {shownQuote && shownQuote.total > 0 && couponBox()}
 
             {shownQuote?.eligible_pass && (
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
@@ -268,6 +300,64 @@ export function BookForm({
       </div>
     </div>
   );
+
+  /** "Discount code", always open so customers see it before they confirm. */
+  function couponBox() {
+    if (shownQuote?.requires_approval) {
+      return (
+        <p className="flex items-start gap-2 rounded-xl bg-surface-muted p-3 text-[13px] text-muted">
+          <TicketPercent className="mt-0.5 size-4 shrink-0" /> Have a discount code? Add it when you pay, once we&apos;ve approved the booking.
+        </p>
+      );
+    }
+    if (shownQuote?.coupon) {
+      return (
+        <div className="flex items-center gap-3 rounded-xl border border-success/30 bg-success-soft px-3 py-2.5 text-sm">
+          <TicketPercent className="size-5 shrink-0 text-success" />
+          <p className="min-w-0 flex-1 text-foreground">
+            <span className="font-mono font-semibold">{shownQuote.coupon.code}</span> applied: <span className="font-semibold">-{formatNaira(shownQuote.coupon.discount)}</span>
+          </p>
+          <Button variant="ghost" size="sm" onClick={removeCode} disabled={pricing}>
+            <X className="size-4" /> Remove
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-1.5">
+        <label htmlFor="booking-coupon" className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+          <TicketPercent className="size-4 text-brand-500" /> Discount code
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="booking-coupon"
+            value={codeText}
+            onChange={(event) => setCodeText(event.target.value.toUpperCase())}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                applyCode();
+              }
+            }}
+            placeholder="Have a code? Enter it here"
+            autoComplete="off"
+            maxLength={40}
+            aria-invalid={couponError ? true : undefined}
+            aria-describedby={couponError ? "booking-coupon-error" : undefined}
+            className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 font-mono uppercase tracking-wider text-foreground placeholder:font-sans placeholder:normal-case placeholder:tracking-normal focus:border-brand-500 focus:outline-none"
+          />
+          <Button variant="outline" onClick={applyCode} disabled={!codeText.trim() || (pricing && couponCode !== null)}>
+            {pricing && couponCode !== null ? <DotLoader className="text-current" label="Checking code" /> : "Apply"}
+          </Button>
+        </div>
+        {couponError && (
+          <p id="booking-coupon-error" className="text-[13px] text-danger">
+            {couponError}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   function timeStep() {
     return (

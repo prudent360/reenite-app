@@ -15,7 +15,7 @@ type NavEntry = NavLink | { label: string; children: NavLink[] };
 const solutions: NavLink[] = [
   { href: "/#virtual-address", label: "Virtual address", icon: MapPinned, description: "A business address for CAC filing" },
   { href: "/#podcast", label: "Podcast studio", icon: Mic, description: "Record your show in a real studio" },
-  { href: "/#academy", label: "Academy", icon: GraduationCap, description: "Tech training on a scholarship" },
+  { href: "/scholarships", label: "Scholarships", icon: GraduationCap, description: "Tech training on a scholarship" },
 ];
 
 const company: NavLink[] = [

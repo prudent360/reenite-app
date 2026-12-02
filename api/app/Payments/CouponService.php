@@ -49,7 +49,7 @@ class CouponService
 
             // The amount before any code, so swapping codes doesn't stack them.
             $amount = $locked->total + $locked->coupon_discount;
-            $this->assertUsable($coupon, $locked, $customer, $amount);
+            $this->assertUsable($coupon, self::purchaseKind($locked), $customer, $amount, $locked->id);
 
             $discount = $coupon->discountOn($amount);
             if ($discount < 1) {
@@ -81,6 +81,32 @@ class CouponService
         }
 
         return $invoice;
+    }
+
+    /**
+     * Checks a code against a purchase that hasn't been made yet (the booking form's total), so the
+     * customer sees the discount before confirming. Guests have no account yet, so codes tied to an
+     * account need them to sign in, and per-customer limits are checked again when the code is applied.
+     *
+     * @param  'services'|'bookings'|'plans'  $kind
+     * @return array{code: string, discount: int, label: string}
+     *
+     * @throws ValidationException
+     */
+    public function preview(string $code, string $kind, int $amount, ?User $customer): array
+    {
+        $coupon = Coupon::where('code', Coupon::normalizeCode($code))->first();
+        if (! $coupon) {
+            $this->fail("We don't recognise that code. Check the spelling and try again.");
+        }
+        $this->assertUsable($coupon, $kind, $customer, $amount);
+
+        $discount = $coupon->discountOn($amount);
+        if ($discount < 1) {
+            $this->fail("This code doesn't take anything off this booking.");
+        }
+
+        return ['code' => $coupon->code, 'discount' => $discount, 'label' => $coupon->label()];
     }
 
     public function remove(Invoice $invoice): Invoice
@@ -128,9 +154,15 @@ class CouponService
         }
     }
 
-    private function assertUsable(Coupon $coupon, Invoice $invoice, User $customer, int $amount): void
+    /**
+     * @param  ?int  $invoiceId  the invoice the code is going on, so its own redemption isn't counted
+     */
+    private function assertUsable(Coupon $coupon, ?string $kind, ?User $customer, int $amount, ?int $invoiceId = null): void
     {
-        if ($coupon->user_id !== null && $coupon->user_id !== $customer->id) {
+        if ($coupon->user_id !== null && $customer === null) {
+            $this->fail('This code belongs to an account. Sign in to use it.');
+        }
+        if ($coupon->user_id !== null && $coupon->user_id !== $customer?->id) {
             $this->fail('This code belongs to another account.');
         }
         if (! $coupon->is_active || $coupon->expires_at?->isPast()) {
@@ -139,7 +171,7 @@ class CouponService
         if ($coupon->starts_at?->isFuture()) {
             $this->fail("This code can't be used yet.");
         }
-        if ($coupon->applies_to !== 'all' && $coupon->applies_to !== self::purchaseKind($invoice)) {
+        if ($coupon->applies_to !== 'all' && $coupon->applies_to !== $kind) {
             $this->fail('This code can only be used on '.match ($coupon->applies_to) {
                 'services' => 'business services',
                 'bookings' => 'workspace bookings',
@@ -151,11 +183,11 @@ class CouponService
             $this->fail('This code needs a purchase of at least '.Money::format($coupon->min_spend).'.');
         }
 
-        $otherUses = $coupon->liveRedemptions()->where('invoice_id', '!=', $invoice->id);
+        $otherUses = $coupon->liveRedemptions()->when($invoiceId, fn ($query) => $query->where('invoice_id', '!=', $invoiceId));
         if ($coupon->max_uses !== null && (clone $otherUses)->count() >= $coupon->max_uses) {
             $this->fail('This code has been fully used.');
         }
-        if ($coupon->max_uses_per_customer !== null && (clone $otherUses)->where('user_id', $customer->id)->count() >= $coupon->max_uses_per_customer) {
+        if ($customer && $coupon->max_uses_per_customer !== null && (clone $otherUses)->where('user_id', $customer->id)->count() >= $coupon->max_uses_per_customer) {
             $this->fail("You've already used this code.");
         }
     }

@@ -51,6 +51,7 @@ import {
   Users,
   Wallet,
   type LucideIcon,
+  GraduationCap,
 } from "lucide-react";
 
 export type NavLink = {
@@ -103,6 +104,7 @@ export const customerNav: NavSection[] = [
       { href: "/dashboard/agreements", label: "Agreements", icon: FileSignature, keywords: "sign contract virtual office legal download" },
       { href: "/dashboard/billing", label: "Billing & payments", icon: Receipt, keywords: "payments transactions invoices receipts" },
       { href: "/dashboard/messages", label: "Messages", icon: MessagesSquare, keywords: "support chat officer" },
+      { href: "/dashboard/scholarships", label: "Scholarships", icon: GraduationCap, keywords: "scholarship academy apply application training" },
       { href: "/dashboard/refer", label: "Refer a friend", icon: Gift, keywords: "referral invite discount code reward" },
       { href: "/dashboard/team", label: "Team", icon: UsersRound, keywords: "accountant co-founder invite share access" },
       { href: "/dashboard/settings", label: "Settings", icon: Settings, keywords: "profile password phone two-step" },
@@ -203,6 +205,7 @@ export const adminNav: NavSection[] = [
           { href: "/admin/finance/renewals", label: "Renewals", icon: RefreshCw, permission: "payments.view", keywords: "auto renew renewals failed cards overdue invoices reminders money owed" },
         ],
       },
+      { href: "/admin/scholarships", label: "Scholarships", icon: GraduationCap, permission: "scholarships.manage", keywords: "academy applications applicants shortlist interview form" },
       { href: "/admin/analytics", label: "Analytics", icon: ChartColumn, permission: "reports.view", keywords: "reports revenue occupancy export csv" },
       { href: "/admin/staff", label: "Staff & Roles", icon: ShieldCheck, permission: "staff.manage", keywords: "team invite permissions" },
       { href: "/admin/activity", label: "Activity log", icon: History, permission: "audit.view", keywords: "audit trail who changed sign in login security" },

@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
   Armchair,
   DoorClosed,
   PartyPopper,
@@ -1110,9 +1109,9 @@ function AcademySection() {
             track, apply online and learn the skills employers are hiring for.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href={academy.url} target="_blank" rel="noreferrer" className={buttonClasses({ size: "lg", variant: "light" })}>
+            <Link href={academy.url} className={buttonClasses({ size: "lg", variant: "light" })}>
               Apply for a scholarship
-            </a>
+            </Link>
             <a href={hq.whatsapp} className={buttonClasses({ size: "lg", variant: "glass" })}>
               Ask a question
             </a>
@@ -1131,19 +1130,14 @@ function AcademySection() {
               </div>
             );
           })}
-          <a
-            href={academy.url}
-            target="_blank"
-            rel="noreferrer"
-            className="group flex flex-col rounded-[16px] border border-dashed border-white/20 p-6 transition-colors hover:bg-white/5"
-          >
+          <Link href={academy.url} className="group flex flex-col rounded-[16px] border border-dashed border-white/20 p-6 transition-colors hover:bg-white/5">
             <Sparkles className="size-7 text-brand-500" />
             <h3 className="mt-5 text-lg font-bold">And more tracks</h3>
             <p className="mt-2 flex-1 text-sm leading-relaxed text-navy-200">See every track and how the scholarship works.</p>
             <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-400">
-              scholarship.reenite.com <ArrowUpRight className="size-4" />
+              See scholarships <ArrowRight className="size-4" />
             </span>
-          </a>
+          </Link>
         </div>
       </div>
     </section>
@@ -1220,7 +1214,7 @@ const faqs = [
   },
   {
     q: "What is Reenite Academy?",
-    a: `Reenite Academy trains people for careers in tech. Through the ${academy.programme} you can apply for a scholarship in tracks like ${academy.tracks.join(", ")}. Apply at scholarship.reenite.com.`,
+    a: `Reenite Academy trains people for careers in tech. Through the ${academy.programme} you can apply for a scholarship in tracks like ${academy.tracks.join(", ")}. Apply at reenite.com/scholarships.`,
   },
 ];
 

@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { formatNaira } from "@/lib/utils";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { RegisterForm } from "@/components/auth/register-form";
+import { withNext } from "@/lib/auth-links";
 
 export const metadata: Metadata = { title: "Create account" };
 
@@ -26,9 +27,13 @@ export default function RegisterPage({ searchParams }: PageProps<"/register">) {
       </Suspense>
       <p className="mt-8 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-brand-600 hover:underline">
-          Sign in
-        </Link>
+        <Suspense fallback={<Link href="/login" className="font-semibold text-brand-600 hover:underline">Sign in</Link>}>
+          {searchParams.then((query) => (
+            <Link href={withNext("/login", query.next)} className="font-semibold text-brand-600 hover:underline">
+              Sign in
+            </Link>
+          ))}
+        </Suspense>
       </p>
     </>
   );

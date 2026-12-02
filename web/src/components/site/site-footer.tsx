@@ -75,9 +75,9 @@ export function SiteFooter({ booking, account }: { booking: { href: string; exte
             <li><Link href="/about" className="hover:text-white">About us</Link></li>
             <li><Link href="/blog" className="hover:text-white">Blog</Link></li>
             <li>
-              <a href={academy.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-white">
-                Reenite Academy <ArrowUpRight className="size-3.5" />
-              </a>
+              <Link href={academy.url} className="hover:text-white">
+                Scholarships
+              </Link>
             </li>
             <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
             <li>{account}</li>

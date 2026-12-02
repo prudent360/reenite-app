@@ -41,7 +41,7 @@ enum Role: string
                 'services.manage', 'orders.view_all', 'orders.manage', 'orders.assign',
                 'workspace.manage', 'bookings.manage', 'customers.view', 'customers.create', 'customers.impersonate', 'customers.manage',
                 'invoices.manage', 'payments.view', 'reports.view', 'content.manage', 'documents.manage',
-                'coupons.manage', 'mail.manage', 'compliance.manage', 'consultations.manage', 'appointments.manage',
+                'coupons.manage', 'mail.manage', 'compliance.manage', 'consultations.manage', 'appointments.manage', 'scholarships.manage',
             ],
             self::FilingOfficer => ['orders.view_assigned', 'customers.view', 'customers.impersonate', 'compliance.manage', 'consultations.view_assigned', 'appointments.manage'],
             self::FrontDesk => [
@@ -68,7 +68,7 @@ enum Role: string
             'workspace.manage', 'bookings.manage', 'bookings.checkin',
             'payments.view', 'payments.verify', 'refunds.process', 'invoices.manage', 'coupons.manage',
             'mail.manage', 'compliance.manage', 'consultations.manage', 'consultations.view_assigned', 'appointments.manage', 'customers.view', 'customers.create', 'customers.impersonate', 'customers.manage',
-            'reports.view', 'documents.manage', 'audit.view',
+            'reports.view', 'documents.manage', 'audit.view', 'scholarships.manage',
         ];
     }
 

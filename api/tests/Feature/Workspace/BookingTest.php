@@ -674,6 +674,68 @@ class BookingTest extends TestCase
             && str_ends_with($alert->url, '/admin/bookings?view=table&filter=action'));
     }
 
+    public function test_the_booking_form_shows_a_discount_code_before_confirming(): void
+    {
+        Coupon::factory()->create(['code' => 'SAVE10', 'discount_value' => 10]);
+        Coupon::factory()->create(['code' => 'BIZ', 'applies_to' => 'services']);
+        Coupon::factory()->create(['code' => 'MINE', 'user_id' => User::factory()->create()->id]);
+
+        // Two hours at ₦7,500.
+        $this->postJson('/api/v1/bookings/quote', $this->roomBooking(['coupon_code' => 'save10']))
+            ->assertOk()
+            ->assertJsonPath('data.total', 1_500_000)
+            ->assertJsonPath('data.coupon.code', 'SAVE10')
+            ->assertJsonPath('data.coupon.discount', 150_000)
+            ->assertJsonPath('data.total_due', 1_350_000)
+            ->assertJsonPath('data.coupon_error', null);
+
+        // A code that can't be used still prices the booking, and says why.
+        $this->postJson('/api/v1/bookings/quote', $this->roomBooking(['coupon_code' => 'BIZ']))
+            ->assertOk()
+            ->assertJsonPath('data.coupon', null)
+            ->assertJsonPath('data.total_due', 1_500_000)
+            ->assertJsonPath('data.coupon_error', 'This code can only be used on business services.');
+        $this->postJson('/api/v1/bookings/quote', $this->roomBooking(['coupon_code' => 'MINE']))
+            ->assertJsonPath('data.coupon_error', 'This code belongs to an account. Sign in to use it.');
+
+        $this->room->update(['requires_approval' => true]);
+        $this->postJson('/api/v1/bookings/quote', $this->roomBooking(['coupon_code' => 'SAVE10']))
+            ->assertJsonPath('data.coupon', null)
+            ->assertJsonPath('data.coupon_error', "Add your code when you pay, once we've approved the booking.");
+    }
+
+    public function test_a_code_entered_while_booking_is_on_the_invoice(): void
+    {
+        Coupon::factory()->create(['code' => 'SAVE10', 'discount_value' => 10]);
+
+        $this->postJson('/api/v1/bookings', $this->roomBooking(['coupon_code' => 'NOPE']) + $this->guest())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('coupon_code');
+        $this->assertSame(0, Booking::count());
+
+        $reference = $this->postJson('/api/v1/bookings', $this->roomBooking(['coupon_code' => 'SAVE10']) + $this->guest())
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'held')
+            ->json('data.reference');
+
+        $invoice = Booking::firstWhere('reference', $reference)->invoice;
+        $this->assertSame('SAVE10', $invoice->coupon_code);
+        $this->assertSame(1_350_000, $invoice->total);
+    }
+
+    public function test_a_code_covering_everything_confirms_the_booking_at_once(): void
+    {
+        Notification::fake();
+        Coupon::factory()->create(['code' => 'FREEDAY', 'discount_value' => 100, 'applies_to' => 'bookings']);
+
+        $reference = $this->postJson('/api/v1/bookings', $this->roomBooking(['coupon_code' => 'FREEDAY']) + $this->guest())
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'confirmed')
+            ->json('data.reference');
+
+        $this->assertSame(InvoiceStatus::Paid, Booking::firstWhere('reference', $reference)->invoice->status);
+    }
+
     public function test_a_guest_who_registers_with_the_same_email_keeps_their_bookings(): void
     {
         Notification::fake();
