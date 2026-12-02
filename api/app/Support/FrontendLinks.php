@@ -149,6 +149,11 @@ class FrontendLinks
         return self::base().'/admin/library?tab=requests';
     }
 
+    public static function adminFormResponse(int $formId, int $submissionId): string
+    {
+        return self::base()."/admin/forms/{$formId}/responses/{$submissionId}";
+    }
+
     public static function referrals(): string
     {
         return self::base().'/dashboard/refer';

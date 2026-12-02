@@ -1,6 +1,7 @@
 import {
   Activity,
   Newspaper,
+  NotebookPen,
   History,
   CalendarCheck,
   CalendarClock,
@@ -149,6 +150,7 @@ export const adminNav: NavSection[] = [
       { href: "/admin/customers", label: "Customers", icon: Users, permission: "customers.view", keywords: "users suspend" },
       { href: "/admin/legal", label: "Legal documents", icon: FileSignature, permission: "documents.manage", keywords: "agreements contracts sign virtual office upload" },
       { href: "/admin/blog", label: "Blog", icon: Newspaper, permission: "content.manage", keywords: "posts articles news write publish seo wordpress" },
+      { href: "/admin/forms", label: "Forms", icon: NotebookPen, permission: "content.manage", keywords: "questionnaire brief survey responses page builder whatsapp" },
       { href: "/admin/reviews", label: "Reviews", icon: Star, permission: "content.manage", keywords: "ratings feedback stars reply hide testimonials" },
       { href: "/admin/mail", label: "Mail", icon: Mailbox, permission: "mail.manage", keywords: "virtual office mailbox letters parcels scan forward collect" },
       { href: "/admin/compliance", label: "Compliance", icon: CalendarRange, permission: "compliance.manage", keywords: "deadlines overdue vat paye annual returns tcc customers businesses" },

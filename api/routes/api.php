@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\V1\Admin\Finance\InvoiceController as AdminInvoiceC
 use App\Http\Controllers\Api\V1\Admin\Finance\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\V1\Admin\Finance\RenewalController;
 use App\Http\Controllers\Api\V1\Admin\Finance\SummaryController as FinanceSummaryController;
+use App\Http\Controllers\Api\V1\Admin\FormController as AdminFormController;
+use App\Http\Controllers\Api\V1\Admin\FormSubmissionController;
 use App\Http\Controllers\Api\V1\Admin\LegalDocumentController;
 use App\Http\Controllers\Api\V1\Admin\LibraryController as AdminLibraryController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
@@ -65,6 +67,7 @@ use App\Http\Controllers\Api\V1\BusinessController;
 use App\Http\Controllers\Api\V1\CatalogueController;
 use App\Http\Controllers\Api\V1\ComplianceController;
 use App\Http\Controllers\Api\V1\ConsultationController;
+use App\Http\Controllers\Api\V1\FormController;
 use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\MailboxController;
 use App\Http\Controllers\Api\V1\MetaController;
@@ -124,6 +127,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::post('check-in/{token}', [SelfCheckInController::class, 'store'])->middleware('throttle:10,1')->name('self-check-in.store');
 
     Route::get('library', [LibraryController::class, 'index'])->name('library.index');
+    // Form pages staff build (questionnaires, briefs). Anyone can fill one in.
+    Route::get('forms/{slug}', [FormController::class, 'show'])->name('forms.show');
+    Route::post('forms/{slug}/responses', [FormController::class, 'submit'])->middleware('throttle:10,1')->name('forms.submit');
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
     Route::get('referrals/{code}', [ReferralController::class, 'lookup'])->middleware('throttle:30,1')->where('code', '[A-Za-z0-9]{4,16}')->name('referrals.lookup');
     Route::get('team-invitations/{token}', [TeamController::class, 'showInvitation'])->middleware('throttle:30,1')->name('team-invitations.show');
@@ -405,6 +411,19 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::delete('{post}/cover', [BlogPostController::class, 'removeCover'])->name('cover.destroy');
             });
             Route::apiResource('blog', BlogPostController::class)->parameters(['blog' => 'post'])->middleware('permission:content.manage');
+
+            Route::prefix('forms')->name('forms.')->middleware('permission:content.manage')->group(function () {
+                Route::get('/', [AdminFormController::class, 'index'])->name('index');
+                Route::post('/', [AdminFormController::class, 'store'])->name('store');
+                Route::get('{form}', [AdminFormController::class, 'show'])->name('show');
+                Route::put('{form}', [AdminFormController::class, 'update'])->name('update');
+                Route::delete('{form}', [AdminFormController::class, 'destroy'])->name('destroy');
+                Route::put('{form}/fields', [AdminFormController::class, 'fields'])->name('fields');
+                Route::get('{form}/responses', [FormSubmissionController::class, 'index'])->name('responses.index');
+                Route::get('{form}/responses/export', [FormSubmissionController::class, 'export'])->name('responses.export');
+                Route::get('{form}/responses/{submission}', [FormSubmissionController::class, 'show'])->scopeBindings()->name('responses.show');
+                Route::delete('{form}/responses/{submission}', [FormSubmissionController::class, 'destroy'])->scopeBindings()->name('responses.destroy');
+            });
 
             Route::prefix('consultations')->name('consultations.')->group(function () {
                 Route::middleware('permission:consultations.manage')->group(function () {

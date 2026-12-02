@@ -1331,3 +1331,54 @@ export type SessionMonitor = {
   counts: { active: number; ending_soon: number; not_arrived: number; upcoming: number; checked_in: number };
   sessions: MonitorSession[];
 };
+
+/* ---------- Form pages (reenite.com/forms/{slug}) ---------- */
+
+export type FormFieldType = "section" | "text" | "textarea" | "choice" | "choices" | "select" | "number" | "email" | "phone" | "date" | "time" | "schedule";
+
+export type FormPageField = {
+  id?: number;
+  key: string;
+  label: string;
+  type: FormFieldType;
+  options: string[];
+  placeholder: string | null;
+  help_text: string | null;
+  is_required: boolean;
+  /** Schedule questions: how many day rows to show. */
+  rows: number | null;
+};
+
+export type FormPage = {
+  id: number;
+  title: string;
+  slug: string;
+  eyebrow: string | null;
+  intro: string | null;
+  success_message: string | null;
+  whatsapp_number: string | null;
+  is_published: boolean;
+  fields?: FormPageField[];
+  responses_count?: number;
+  unread_count?: number;
+  last_response_at?: string | null;
+  updated_at: string | null;
+};
+
+export type ScheduleRow = { day: number; date: string | null; start: string | null; end: string | null; venue: string | null; activity: string | null };
+
+export type FormResponseRow = {
+  id: number;
+  reference: string | null;
+  name: string;
+  phone: string;
+  email: string | null;
+  is_read: boolean;
+  created_at: string | null;
+};
+
+export type FormResponse = FormResponseRow & {
+  answers: Record<string, unknown>;
+  fields: FormPageField[];
+  summary?: string;
+};
