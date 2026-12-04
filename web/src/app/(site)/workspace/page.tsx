@@ -6,7 +6,7 @@ import { PageHero } from "@/components/site/page-hero";
 import { Plans } from "@/components/site/plans";
 import { WorkspaceFinder } from "@/components/site/workspace-finder";
 import { amenities, bookingSteps, extras, hq } from "@/content/site";
-import { getBookingSettings } from "@/lib/booking";
+import { getBookingSettings, getWorkspaceCatalogue } from "@/lib/booking";
 
 export const metadata: Metadata = {
   title: "Workspace",
@@ -73,7 +73,9 @@ export default async function WorkspacePage() {
         </div>
       </section>
 
-      <Plans />
+      <Suspense fallback={<Plans />}>
+        <PlansWithPasses />
+      </Suspense>
 
       <section className="bg-surface">
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.4fr_1fr] lg:px-8">
@@ -119,4 +121,10 @@ export default async function WorkspacePage() {
       </section>
     </>
   );
+}
+
+/** The plans section with the pass plans on sale, read from the cached workspace catalogue. */
+async function PlansWithPasses() {
+  const catalogue = await getWorkspaceCatalogue();
+  return <Plans passes={catalogue?.pass_plans ?? []} />;
 }

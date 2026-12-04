@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CloudOff } from "lucide-react";
 import { BookWizard } from "@/components/booking/book-wizard";
+import { Plans } from "@/components/site/plans";
 import { EmptyState } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/loader";
 import { getBookingSettings, getWorkspaceCatalogue } from "@/lib/booking";
@@ -21,17 +22,28 @@ export default async function BookPage() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold text-foreground">Book a space</h1>
-      <p className="mt-1 text-muted">Three quick steps, then pay online and you&apos;re confirmed.</p>
-      <div className="mt-8">
-        {/* Whether someone is signed in is per request, so the form streams in. */}
-        <Suspense fallback={<Skeleton className="h-[520px] rounded-2xl" />}>
-          <Wizard />
-        </Suspense>
-      </div>
-    </section>
+    <>
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <h1 className="text-3xl font-bold text-foreground">Book a space</h1>
+        <p className="mt-1 text-muted">Three quick steps, then pay online and you&apos;re confirmed.</p>
+        <div className="mt-8">
+          {/* Whether someone is signed in is per request, so the form streams in. */}
+          <Suspense fallback={<Skeleton className="h-[520px] rounded-2xl" />}>
+            <Wizard />
+          </Suspense>
+        </div>
+      </section>
+      {/* Coming in often? Flex passes and memberships, bought from the dashboard. */}
+      <Suspense fallback={null}>
+        <PlansWithPasses />
+      </Suspense>
+    </>
   );
+}
+
+async function PlansWithPasses() {
+  const catalogue = await getWorkspaceCatalogue();
+  return <Plans passes={catalogue?.pass_plans ?? []} bookingOnThisSite />;
 }
 
 async function Wizard() {
