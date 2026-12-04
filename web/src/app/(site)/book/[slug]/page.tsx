@@ -86,5 +86,5 @@ async function Wizard({ slug, preset }: { slug: string; preset: BookingPreset })
   const locations = (catalogue?.locations ?? []).filter((location) => (location.spaces ?? []).length > 0);
 
   // Signed-in customers were sent to the dashboard above, so this is a guest (or staff) booking.
-  return <BookWizard locations={locations} user={null} initialSpace={space} preset={preset} />;
+  return <BookWizard locations={locations} user={null} initialSpace={space} preset={preset} passPlans={catalogue?.pass_plans ?? []} />;
 }

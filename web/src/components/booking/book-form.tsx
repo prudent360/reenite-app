@@ -10,10 +10,11 @@ import { TextField, TextareaField } from "@/components/ui/form";
 import { DotLoader } from "@/components/ui/loader";
 import { WaitlistJoin } from "@/components/booking/waitlist-join";
 import { FloorPlan, SeatLegend, seatState, usesFloorPlan, type SeatState } from "@/components/booking/floor-plan";
+import { FlexPassOffer, passesFor } from "@/components/booking/flex-pass-offer";
 import { PrivateOfficePlan } from "@/components/booking/private-office-plan";
 import { createBooking, getAvailability, getQuote, getSeatMap, type BookingInput } from "@/lib/actions/bookings";
 import { bookingToday, formatWhen, type BookingPreset } from "@/lib/booking-format";
-import type { BookingQuote, DayAvailability, RateUnit, SeatMap, Space, User } from "@/lib/types";
+import type { BookingQuote, DayAvailability, PassPlan, RateUnit, SeatMap, Space, User } from "@/lib/types";
 import { cn, formatNaira } from "@/lib/utils";
 import { formatMinutes, formatTime as formatClock, rateUnits } from "@/lib/workspace";
 
@@ -42,6 +43,7 @@ export function BookForm({
   onBack,
   inDashboard = false,
   preset,
+  passPlans = [],
 }: {
   space: Space;
   user: User | null;
@@ -52,6 +54,8 @@ export function BookForm({
   inDashboard?: boolean;
   /** Starting values from a link ("Need more time?", "finish your booking"). */
   preset?: BookingPreset;
+  /** Pass plans on sale, so people who'd save with one are offered it. */
+  passPlans?: PassPlan[];
 }) {
   const router = useRouter();
   const rates = (space.rates ?? []).filter((rate) => rate.is_active);
@@ -387,6 +391,9 @@ export function BookForm({
                 </button>
               ))}
             </div>
+
+            {/* Already holding a pass for this? The summary offers to use it instead. */}
+            {!shownQuote?.eligible_pass && <FlexPassOffer plans={passesFor(passPlans, space)} signedIn={user !== null} />}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-1.5">

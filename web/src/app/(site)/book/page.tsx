@@ -57,5 +57,5 @@ async function Wizard() {
     return <EmptyState icon={CloudOff} title="Spaces are unavailable right now" description="Please refresh in a moment, or message us on WhatsApp to book." className="py-20" />;
   }
   // Only guests (and staff, who can't book for themselves) get this far, so the form asks for details.
-  return <BookWizard locations={locations} user={null} />;
+  return <BookWizard locations={locations} user={null} passPlans={catalogue?.pass_plans ?? []} />;
 }

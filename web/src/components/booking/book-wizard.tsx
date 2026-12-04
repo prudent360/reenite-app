@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, Card } from "@/components/ui/card";
 import { DotLoader } from "@/components/ui/loader";
 import { getSpace } from "@/lib/actions/bookings";
-import type { Location, Space, User } from "@/lib/types";
+import type { Location, PassPlan, Space, User } from "@/lib/types";
 
 /**
  * Booking in three steps (then paying on the booking page): Space, Time, Details.
@@ -23,6 +23,7 @@ export function BookWizard({
   initialSpace = null,
   preset,
   inDashboard = false,
+  passPlans = [],
 }: {
   locations: Location[];
   user: User | null;
@@ -30,6 +31,8 @@ export function BookWizard({
   /** Date, time and length from a link; applies to the space the page opened with. */
   preset?: BookingPreset;
   inDashboard?: boolean;
+  /** Pass plans on sale, offered on the booking form to people who come in often. */
+  passPlans?: PassPlan[];
 }) {
   const [step, setStep] = useState(initialSpace ? 1 : 0);
   const [locationId, setLocationId] = useState(initialSpace?.location_id ?? locations[0]?.id ?? 0);
@@ -104,6 +107,7 @@ export function BookWizard({
             onBack={() => go(step - 1)}
             inDashboard={inDashboard}
             preset={space.slug === initialSpace?.slug ? preset : undefined}
+            passPlans={passPlans}
           />
         </div>
       )}

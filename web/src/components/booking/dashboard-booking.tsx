@@ -49,5 +49,5 @@ async function Wizard({ slug, preset }: { slug: Promise<string> | null; preset?:
   if (locations.length === 0) {
     return <EmptyState icon={CloudOff} title="Spaces are unavailable right now" description="Please refresh in a moment, or message us to book." className="py-20" />;
   }
-  return <BookWizard locations={locations} user={user} initialSpace={initialSpace} preset={initialSpace && preset ? await preset : undefined} inDashboard />;
+  return <BookWizard locations={locations} user={user} initialSpace={initialSpace} preset={initialSpace && preset ? await preset : undefined} passPlans={catalogue?.pass_plans ?? []} inDashboard />;
 }
