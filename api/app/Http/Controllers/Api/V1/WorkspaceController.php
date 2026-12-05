@@ -32,7 +32,7 @@ class WorkspaceController extends Controller
     {
         $locations = Location::active()->ordered()
             ->with(['spaces' => fn ($query) => $query->active()->ordered()->whereHas('type', fn ($type) => $type->where('is_active', true))
-                ->with(['type', 'rates' => fn ($rates) => $rates->where('is_active', true)])])
+                ->with(['type', 'rates' => fn ($rates) => $rates->where('is_active', true), 'packages' => fn ($packages) => $packages->where('is_active', true)])])
             ->get();
 
         return response()->json([
@@ -47,7 +47,7 @@ class WorkspaceController extends Controller
         $space = Space::active()
             ->where('slug', $slug)
             ->whereHas('location', fn ($query) => $query->where('is_active', true))
-            ->with(['location', 'type', 'cancellationPolicy', 'rates' => fn ($rates) => $rates->where('is_active', true), 'addons' => fn ($addons) => $addons->where('is_active', true)])
+            ->with(['location', 'type', 'cancellationPolicy', 'rates' => fn ($rates) => $rates->where('is_active', true), 'addons' => fn ($addons) => $addons->where('is_active', true), 'packages' => fn ($packages) => $packages->where('is_active', true)])
             ->firstOrFail();
 
         return (new SpaceResource($space))->additional(['reviews' => ['summary' => Review::summaryFor($space), 'latest' => Review::latestFor($space)]]);

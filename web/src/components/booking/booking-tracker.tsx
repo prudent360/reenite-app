@@ -159,7 +159,7 @@ function Live({ booking, now, bookHref }: { booking: Booking; now: number; bookH
   const remaining = end - now;
   const percent = Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100));
   const endingSoon = remaining <= ENDING_SOON_MS;
-  const multiDay = booking.rate_unit !== "hour";
+  const multiDay = booking.rate_unit !== "hour" && booking.rate_unit !== "package";
   const totalDays = Math.max(1, Math.round((end - start) / 86_400_000));
   const dayNumber = Math.min(totalDays, Math.floor((now - start) / 86_400_000) + 1);
 

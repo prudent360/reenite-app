@@ -10,6 +10,7 @@ use App\Workspace\TourVideo;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class SpaceRequest extends FormRequest
 {
@@ -54,13 +55,31 @@ class SpaceRequest extends FormRequest
             }],
             'feature_tour_on_home' => ['boolean'],
             'layout' => ['nullable', Rule::in(Space::LAYOUTS)],
-            'rates' => ['required', 'array', 'min:1', 'max:4'],
+            // Optional for a space booked by package; see after().
+            'rates' => ['present', 'array', 'max:4'],
             'rates.*.unit' => ['required', Rule::in(SpaceRate::UNITS), 'distinct'],
             'rates.*.price' => ['required', 'integer', 'min:0', 'max:10000000000'],
             'rates.*.is_active' => ['boolean'],
             'addon_ids' => ['nullable', 'array'],
             'addon_ids.*' => ['integer', Rule::exists(Addon::class, 'id')],
         ] + OpeningHours::rules('hours', nullable: true);
+    }
+
+    /**
+     * A space needs an active rate to be booked, unless it's booked by package.
+     *
+     * @return array<int, \Closure>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $space = $this->route('space');
+            $hasPackages = $space instanceof Space && $space->packages()->where('is_active', true)->exists();
+            $hasRate = collect($this->input('rates', []))->contains(fn ($rate) => is_array($rate) && ($rate['is_active'] ?? true));
+            if (! $hasRate && ! $hasPackages) {
+                $validator->errors()->add('rates', 'Add at least one price, or set up packages for this space.');
+            }
+        }];
     }
 
     /**

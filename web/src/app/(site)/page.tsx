@@ -48,6 +48,7 @@ import { FeatureTabs } from "@/components/home/feature-tabs";
 import { HeroTilt } from "@/components/home/hero-tilt";
 import { Reveal } from "@/components/home/reveal";
 import { howItWorksScenes, howItWorksSteps } from "@/components/home/scenes";
+import { PackageTable } from "@/components/site/package-table";
 import { Plans } from "@/components/site/plans";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { academy, amenities, hq, pillars, referral, spaceTypes } from "@/content/site";
@@ -75,7 +76,7 @@ export default async function HomePage() {
       <Intro />
       <SpacesSection settings={bookingSettings} workspace={workspace} />
       <TourSection settings={bookingSettings} />
-      <PodcastStudio settings={bookingSettings} />
+      <PodcastStudio settings={bookingSettings} workspace={workspace} />
       <ServiceAreas />
       <LegalExpertsSection />
       <HowServicesWork />
@@ -554,6 +555,8 @@ function homeSpaces(workspace: WorkspaceCatalogue | null, settings: BookingSetti
   return live.slice(0, 6).map((space) => {
     const rates = (space.rates ?? []).filter((rate) => rate.is_active);
     const rate = rates.find((item) => item.unit === "hour") ?? [...rates].sort((x, y) => x.price - y.price)[0];
+    const packages = (space.packages ?? []).filter((item) => item.is_active);
+    const fromPackage = packages.length > 0 ? Math.min(...packages.map((item) => item.price)) : null;
     const type = space.type?.slug ?? "";
     return {
       key: space.slug,
@@ -562,8 +565,8 @@ function homeSpaces(workspace: WorkspaceCatalogue | null, settings: BookingSetti
       photo: space.photo_url ?? stockSpacePhotos[type] ?? null,
       icon: spaceIcons[type] ?? Armchair,
       capacity: space.capacity,
-      price: rate?.price ?? null,
-      unit: rate ? (rateUnits[rate.unit] ?? `per ${rate.unit}`) : "",
+      price: fromPackage ?? rate?.price ?? null,
+      unit: fromPackage !== null ? "a session" : rate ? (rateUnits[rate.unit] ?? `per ${rate.unit}`) : "",
       href: bookingHref(settings, `/${space.slug}`),
     };
   });
@@ -943,8 +946,19 @@ const studioFeatures = [
   "Steady power and fast WiFi through every session",
 ];
 
-function PodcastStudio({ settings }: { settings: BookingSettings }) {
-  const hourly = spaceTypes.find((space) => space.slug === "podcast-studio")?.fromHourly;
+/** The studio as set up in Admin > Workspace: the podcast-studio space with packages, if there is one. */
+function studioSpace(workspace: WorkspaceCatalogue | null): Space | null {
+  const spaces = (workspace?.locations ?? []).flatMap((location) => (location.spaces ?? []) as Space[]);
+  return spaces.find((space) => space.type?.slug === "podcast-studio" && (space.packages ?? []).length > 0) ?? spaces.find((space) => space.type?.slug === "podcast-studio") ?? null;
+}
+
+function PodcastStudio({ settings, workspace }: { settings: BookingSettings; workspace: WorkspaceCatalogue | null }) {
+  const studio = studioSpace(workspace);
+  const packages = (studio?.packages ?? []).filter((item) => item.is_active);
+  const studioRate = studio?.rates?.find((rate) => rate.unit === "hour" && rate.is_active)?.price;
+  const hourly = studioRate ?? spaceTypes.find((space) => space.slug === "podcast-studio")?.fromHourly;
+  const fromPackage = packages.length > 0 ? Math.min(...packages.map((item) => item.price)) : null;
+  const href = bookingHref(settings, studio ? `/${studio.slug}` : undefined);
   return (
     <section id="podcast" className="scroll-mt-20 bg-surface-muted">
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 py-24 sm:px-6 lg:grid-cols-2 lg:px-8">
@@ -964,7 +978,7 @@ function PodcastStudio({ settings }: { settings: BookingSettings }) {
             ))}
           </div>
           <ul className="mt-7 space-y-3">
-            {studioFeatures.map((feature) => (
+            {(packages.length > 0 ? studioFeatures.map((feature) => (feature.startsWith("Book by the hour") ? "Choose a package and pay online" : feature)) : studioFeatures).map((feature) => (
               <li key={feature} className="flex items-start gap-2.5 text-[15px] text-foreground">
                 <Check className="mt-0.5 size-4 shrink-0 text-brand-500" strokeWidth={2.5} />
                 {feature}
@@ -972,10 +986,14 @@ function PodcastStudio({ settings }: { settings: BookingSettings }) {
             ))}
           </ul>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <a href={bookingHref(settings)} className={buttonClasses({ size: "lg", variant: "navy" })}>
+            <a href={href} className={buttonClasses({ size: "lg", variant: "navy" })}>
               Book the studio
             </a>
-            {hourly && (
+            {fromPackage !== null ? (
+              <p className="text-muted">
+                From <span className="font-display text-xl font-bold text-foreground">{formatNaira(fromPackage)}</span> a session
+              </p>
+            ) : hourly && (
               <p className="text-muted">
                 From <span className="font-display text-xl font-bold text-foreground">{formatNaira(hourly)}</span> an hour
               </p>
@@ -995,6 +1013,17 @@ function PodcastStudio({ settings }: { settings: BookingSettings }) {
           </div>
         </div>
       </div>
+      {packages.length > 0 && (
+        <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
+          <div data-reveal="" className="rounded-[18px] border border-border bg-surface p-5 sm:p-8">
+            <h3 className="text-xl font-semibold text-foreground">Studio packages</h3>
+            <p className="mt-1 text-muted">Pick a package when you book. Each one is a single session.</p>
+            <div className="mt-4">
+              <PackageTable rows={studio?.package_features ?? []} packages={packages} caption="Podcast studio packages compared" />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

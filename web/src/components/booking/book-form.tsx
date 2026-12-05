@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, Clock, Minus, Plus, ShieldCheck, Ticket, TicketPercent, Users, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, Check, Clock, Minus, Package, Plus, ShieldCheck, Ticket, TicketPercent, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, Card, CardHeader } from "@/components/ui/card";
 import { TextField, TextareaField } from "@/components/ui/form";
@@ -16,7 +16,7 @@ import { createBooking, getAvailability, getQuote, getSeatMap, type BookingInput
 import { bookingToday, formatWhen, type BookingPreset } from "@/lib/booking-format";
 import type { BookingQuote, DayAvailability, PassPlan, RateUnit, SeatMap, Space, User } from "@/lib/types";
 import { cn, formatNaira } from "@/lib/utils";
-import { formatMinutes, formatTime as formatClock, rateUnits } from "@/lib/workspace";
+import { formatMinutes, formatTime as formatClock, packageIncludes, rateUnits } from "@/lib/workspace";
 
 const maxQuantity: Record<RateUnit, number> = { hour: 12, day: 14, week: 8, month: 12 };
 const unitLabel: Record<RateUnit, string> = { hour: "hour", day: "day", week: "week", month: "month" };
@@ -60,6 +60,9 @@ export function BookForm({
   const router = useRouter();
   const rates = (space.rates ?? []).filter((rate) => rate.is_active);
   const shared = space.type?.booking_mode === "shared";
+  // Spaces with packages (e.g. the podcast studio) are booked by package: one session of a set length.
+  const packages = (space.packages ?? []).filter((item) => item.is_active);
+  const byPackage = packages.length > 0;
 
   const [unit, setUnit] = useState<RateUnit>(() => (preset?.rate_unit && rates.some((rate) => rate.unit === preset.rate_unit) ? preset.rate_unit : (rates[0]?.unit ?? "hour")));
   const [quantity, setQuantity] = useState(() => preset?.quantity ?? (unit === "hour" ? Math.max(1, Math.round(space.min_duration_minutes / 60)) : 1));
@@ -68,6 +71,8 @@ export function BookForm({
   const [startTime, setStartTime] = useState<string | null>(preset?.start_time ?? null);
   const [addons, setAddons] = useState<Record<number, number>>({});
   const [usePass, setUsePass] = useState(false);
+  const [packageId, setPackageId] = useState<number | null>(packages[0]?.id ?? null);
+  const chosenPackage = packages.find((item) => item.id === packageId) ?? null;
   // Hot desks with named seats: "any free seat" unless the customer picks.
   const [seatMode, setSeatMode] = useState<"any" | "choose">("any");
   const [pickedSeats, setPickedSeats] = useState<number[]>([]);
@@ -95,15 +100,17 @@ export function BookForm({
     });
   }, [unit, date, seats, space.slug]);
 
-  const hourly = unit === "hour";
+  // Packages pick a start time like hourly bookings, and last the package's length.
+  const hourly = byPackage || unit === "hour";
+  const durationMinutes = byPackage ? (chosenPackage?.duration_minutes ?? 60) : quantity * 60;
   const shownDay = day;
   // Hourly: long enough for the hours chosen. Daily and longer: free from then until closing on the first day.
   const starts = useMemo(() => {
     const all = shownDay?.starts ?? [];
-    if (hourly) return all.filter((start) => start.max_minutes >= quantity * 60);
+    if (hourly) return all.filter((start) => start.max_minutes >= durationMinutes);
     const closes = shownDay?.closes ? clockMinutes(shownDay.closes) : null;
     return closes === null ? [] : all.filter((start) => clockMinutes(start.time) + start.max_minutes >= closes);
-  }, [shownDay, quantity, hourly]);
+  }, [shownDay, durationMinutes, hourly]);
   // A time picked earlier stops counting once it no longer fits the duration or the day.
   // Daily and longer bookings start at the earliest free time until the customer picks another.
   const chosenStart = startTime && starts.some((start) => start.time === startTime) ? startTime : hourly ? null : (starts[0]?.time ?? null);
@@ -111,14 +118,14 @@ export function BookForm({
 
   // The seat map for the chosen time, once the time is complete.
   useEffect(() => {
-    if (!shared || needsStart) {
+    if (!shared || needsStart || byPackage) {
       return;
     }
     startSeats(async () => {
       const result = await getSeatMap(space.slug, { date, start_time: chosenStart, rate_unit: unit, quantity });
       setSeatMap(result.ok ? (result.data ?? null) : null);
     });
-  }, [shared, needsStart, space.slug, date, chosenStart, unit, quantity]);
+  }, [shared, needsStart, byPackage, space.slug, date, chosenStart, unit, quantity]);
 
   const shownSeatMap = shared && !needsStart ? seatMap : null;
   const hasSeats = (shownSeatMap?.seats.length ?? 0) > 0;
@@ -135,15 +142,16 @@ export function BookForm({
       space: space.slug,
       date,
       start_time: chosenStart,
-      rate_unit: unit,
-      quantity,
+      rate_unit: byPackage ? "package" : unit,
+      quantity: byPackage ? 1 : quantity,
+      package_id: byPackage ? packageId : null,
       seats,
       seat_ids: choosing && seatsMissing === 0 ? validPicks : [],
       addons: Object.entries(addons).filter(([, count]) => count > 0).map(([id, count]) => ({ id: Number(id), quantity: count })),
       use_pass: usePass,
       coupon_code: couponCode,
     }),
-    [space.slug, date, unit, chosenStart, quantity, seats, choosing, seatsMissing, validPicks, addons, usePass, couponCode],
+    [space.slug, date, unit, byPackage, packageId, chosenStart, quantity, seats, choosing, seatsMissing, validPicks, addons, usePass, couponCode],
   );
 
   // Live price whenever the booking changes and is complete enough to price.
@@ -226,6 +234,15 @@ export function BookForm({
           <div className="space-y-4 p-5 sm:p-6">
             {shownQuote && (
               <dl className="space-y-1.5 text-sm">
+                {chosenPackage && (
+                  <div className="flex items-center gap-2 text-foreground">
+                    <Package className="size-4 text-muted" />
+                    <dt className="sr-only">Package</dt>
+                    <dd>
+                      {chosenPackage.name} package · {chosenPackage.duration_label}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex items-center gap-2 text-foreground">
                   <Clock className="size-4 text-muted" />
                   <dt className="sr-only">When</dt>
@@ -367,88 +384,7 @@ export function BookForm({
   function timeStep() {
     return (
       <>
-        <Card>
-          <CardHeader title="How long?" description={shared ? "Priced per person." : "You'll have the whole space."} />
-          <div className="space-y-5 p-5 sm:p-6">
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Book by">
-              {rates.map((rate) => (
-                <button
-                  key={rate.unit}
-                  type="button"
-                  role="radio"
-                  aria-checked={unit === rate.unit}
-                  onClick={() => {
-                    setUnit(rate.unit);
-                    setQuantity(rate.unit === "hour" ? Math.max(1, Math.round(space.min_duration_minutes / 60)) : 1);
-                    setUsePass(false);
-                  }}
-                  className={cn(
-                    "rounded-full border px-4 py-2 text-sm font-semibold transition",
-                    unit === rate.unit ? "border-navy-900 bg-navy-900 text-white dark:border-navy-700 dark:bg-navy-700" : "border-border bg-surface text-foreground hover:border-navy-200",
-                  )}
-                >
-                  {rateUnits.find((item) => item.unit === rate.unit)?.label} · {formatNaira(rate.price)}
-                </button>
-              ))}
-            </div>
-
-            {/* Already holding a pass for this? The summary offers to use it instead. */}
-            {!shownQuote?.eligible_pass && <FlexPassOffer plans={passesFor(passPlans, space)} signedIn={user !== null} />}
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="space-y-1.5">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                  <CalendarDays className="size-4 text-muted" /> {hourly ? "Date" : "Starting"}
-                </span>
-                <input
-                  type="date"
-                  value={date}
-                  min={bookingToday()}
-                  onChange={(event) => event.target.value && setDate(event.target.value)}
-                  className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-foreground focus:border-brand-500 focus:outline-none"
-                />
-              </label>
-              <label className="space-y-1.5">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                  <Clock className="size-4 text-muted" /> Number of {unitLabel[unit]}s
-                </span>
-                <select
-                  value={quantity}
-                  onChange={(event) => setQuantity(Number(event.target.value))}
-                  className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-foreground focus:border-brand-500 focus:outline-none"
-                >
-                  {quantityChoices.map((count) => (
-                    <option key={count} value={count}>
-                      {count} {unitLabel[unit]}
-                      {count === 1 ? "" : "s"}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-4">
-              <div>
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <Users className="size-4 text-muted" /> Number of people
-                </p>
-                <p className="text-xs text-muted">Up to {space.capacity}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <Button variant="outline" size="icon" aria-label="Fewer people" disabled={seats <= 1} onClick={() => setSeats((value) => Math.max(1, value - 1))}>
-                  <Minus className="size-4" />
-                </Button>
-                <span className="w-6 text-center text-lg font-bold tabular-nums text-foreground" aria-live="polite">
-                  {seats}
-                </span>
-                <Button variant="outline" size="icon" aria-label="More people" disabled={seats >= space.capacity} onClick={() => setSeats((value) => Math.min(space.capacity, value + 1))}>
-                  <Plus className="size-4" />
-                </Button>
-              </div>
-            </div>
-            {fieldError("seats") && <p className="text-[13px] text-danger">{fieldError("seats")}</p>}
-          </div>
-        </Card>
+        {byPackage ? packageCard() : durationCard()}
 
         <Card>
           <CardHeader
@@ -471,10 +407,10 @@ export function BookForm({
             ) : starts.length === 0 ? (
               <>
                 <p className="text-sm text-muted">
-                  {hourly ? `No free ${formatMinutes(quantity * 60)} slots that day. Try a shorter booking or another date.` : "It isn't free for the rest of that day. Please choose another start date."}
+                  {hourly ? `No free ${formatMinutes(durationMinutes)} slots that day. ${byPackage ? "Try a shorter package" : "Try a shorter booking"} or another date.` : "It isn't free for the rest of that day. Please choose another start date."}
                 </p>
                 {hourly && shownDay?.opens && shownDay.closes && (
-                  <WaitlistJoin spaceSlug={space.slug} date={date} opens={shownDay.opens} closes={shownDay.closes} seats={seats} durationMinutes={quantity * 60} signedIn={inDashboard} />
+                  <WaitlistJoin spaceSlug={space.slug} date={date} opens={shownDay.opens} closes={shownDay.closes} seats={seats} durationMinutes={durationMinutes} signedIn={inDashboard} />
                 )}
               </>
             ) : (
@@ -497,7 +433,7 @@ export function BookForm({
               </div>
             )}
             {hourly && starts.length > 0 && !loadingDay && shownDay?.opens && shownDay.closes && (
-              <WaitlistJoin key={date} compact spaceSlug={space.slug} date={date} opens={shownDay.opens} closes={shownDay.closes} seats={seats} durationMinutes={quantity * 60} signedIn={inDashboard} />
+              <WaitlistJoin key={date} compact spaceSlug={space.slug} date={date} opens={shownDay.opens} closes={shownDay.closes} seats={seats} durationMinutes={durationMinutes} signedIn={inDashboard} />
             )}
             {fieldError("start_time") && <p className="mt-3 text-[13px] text-danger">{fieldError("start_time")}</p>}
           </div>
@@ -550,6 +486,161 @@ export function BookForm({
             Continue <ArrowRight className="size-4" />
           </Button>
         </div>
+      </>
+    );
+  }
+
+  /** "How long?": the space's rates, the start date and how many. */
+  function durationCard() {
+    return (
+      <Card>
+        <CardHeader title="How long?" description={shared ? "Priced per person." : "You'll have the whole space."} />
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Book by">
+            {rates.map((rate) => (
+              <button
+                key={rate.unit}
+                type="button"
+                role="radio"
+                aria-checked={unit === rate.unit}
+                onClick={() => {
+                  setUnit(rate.unit);
+                  setQuantity(rate.unit === "hour" ? Math.max(1, Math.round(space.min_duration_minutes / 60)) : 1);
+                  setUsePass(false);
+                }}
+                className={cn(
+                  "rounded-full border px-4 py-2 text-sm font-semibold transition",
+                  unit === rate.unit ? "border-navy-900 bg-navy-900 text-white dark:border-navy-700 dark:bg-navy-700" : "border-border bg-surface text-foreground hover:border-navy-200",
+                )}
+              >
+                {rateUnits.find((item) => item.unit === rate.unit)?.label} · {formatNaira(rate.price)}
+              </button>
+            ))}
+          </div>
+
+          {/* Already holding a pass for this? The summary offers to use it instead. */}
+          {!shownQuote?.eligible_pass && <FlexPassOffer plans={passesFor(passPlans, space)} signedIn={user !== null} />}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-1.5">
+              <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <CalendarDays className="size-4 text-muted" /> {hourly ? "Date" : "Starting"}
+              </span>
+              <input
+                type="date"
+                value={date}
+                min={bookingToday()}
+                onChange={(event) => event.target.value && setDate(event.target.value)}
+                className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-foreground focus:border-brand-500 focus:outline-none"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <Clock className="size-4 text-muted" /> Number of {unitLabel[unit]}s
+              </span>
+              <select
+                value={quantity}
+                onChange={(event) => setQuantity(Number(event.target.value))}
+                className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-foreground focus:border-brand-500 focus:outline-none"
+              >
+                {quantityChoices.map((count) => (
+                  <option key={count} value={count}>
+                    {count} {unitLabel[unit]}
+                    {count === 1 ? "" : "s"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {peopleField()}
+        </div>
+      </Card>
+    );
+  }
+
+  /** Spaces booked by package: each package is one session of a set length at a set price. */
+  function packageCard() {
+    return (
+      <Card>
+        <CardHeader title="Choose a package" description="Each package is one session at a set price." />
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Package">
+            {packages.map((item) => {
+              const includes = packageIncludes(space.package_features ?? [], item);
+              const selected = item.id === packageId;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setPackageId(item.id)}
+                  className={cn("flex flex-col rounded-xl border p-4 text-left transition", selected ? "border-brand-500 ring-1 ring-brand-500" : "border-border hover:border-navy-200")}
+                >
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold text-foreground">{item.name}</span>
+                    <span className="font-bold tabular-nums text-foreground">{formatNaira(item.price)}</span>
+                  </span>
+                  <span className="text-xs text-muted">{item.duration_label}</span>
+                  {item.description && <span className="mt-1.5 text-[13px] text-muted">{item.description}</span>}
+                  {includes.length > 0 && (
+                    <ul className="mt-3 space-y-1">
+                      {includes.map((line) => (
+                        <li key={line} className="flex items-start gap-1.5 text-[13px] text-foreground">
+                          <Check className="mt-0.5 size-3.5 shrink-0 text-brand-500" strokeWidth={2.5} /> {line}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {fieldError("package_id") && <p className="text-[13px] text-danger">{fieldError("package_id")}</p>}
+
+          <label className="block space-y-1.5 sm:max-w-xs">
+            <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <CalendarDays className="size-4 text-muted" /> Date
+            </span>
+              <input
+                type="date"
+                value={date}
+                min={bookingToday()}
+                onChange={(event) => event.target.value && setDate(event.target.value)}
+                className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-foreground focus:border-brand-500 focus:outline-none"
+              />
+          </label>
+
+          {peopleField()}
+        </div>
+      </Card>
+    );
+  }
+
+  function peopleField() {
+    return (
+      <>
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-4">
+          <div>
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              <Users className="size-4 text-muted" /> Number of people
+            </p>
+            <p className="text-xs text-muted">Up to {space.capacity}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" aria-label="Fewer people" disabled={seats <= 1} onClick={() => setSeats((value) => Math.max(1, value - 1))}>
+              <Minus className="size-4" />
+            </Button>
+            <span className="w-6 text-center text-lg font-bold tabular-nums text-foreground" aria-live="polite">
+              {seats}
+            </span>
+            <Button variant="outline" size="icon" aria-label="More people" disabled={seats >= space.capacity} onClick={() => setSeats((value) => Math.min(space.capacity, value + 1))}>
+              <Plus className="size-4" />
+            </Button>
+          </div>
+        </div>
+        {fieldError("seats") && <p className="text-[13px] text-danger">{fieldError("seats")}</p>}
       </>
     );
   }

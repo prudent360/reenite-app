@@ -10,6 +10,7 @@ use App\Models\PassPlan;
 use App\Models\Space;
 use App\Models\SpaceType;
 use App\Workspace\OpeningHours;
+use App\Workspace\StudioPackages;
 use Illuminate\Database\Seeder;
 
 /**
@@ -94,6 +95,9 @@ class WorkspaceSeeder extends Seeder
                     $space->rates()->create(['unit' => $unit, 'price' => $price]);
                 }
                 $space->addons()->sync($addons->only($spaceAddons)->pluck('id'));
+                if ($type === 'podcast-studio') {
+                    StudioPackages::apply($space);
+                }
             }
         }
 

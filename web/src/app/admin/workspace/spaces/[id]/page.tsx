@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
+import { PackageManager } from "@/components/admin/workspace/package-manager";
 import { SeatManager } from "@/components/admin/workspace/seat-manager";
 import { SpaceForm } from "@/components/admin/workspace/space-form";
 import { Skeleton } from "@/components/ui/loader";
@@ -42,6 +43,9 @@ async function Editor({ id }: { id: string }) {
     <>
       <title>{`${space.name} | Reenite Admin`}</title>
       <SpaceForm key={space.id} space={space} options={options} />
+      <div className="mt-6">
+        <PackageManager key={`packages-${space.id}`} space={space} />
+      </div>
       {seats && (
         <div className="mt-6">
           <SeatManager space={space} seats={seats} />

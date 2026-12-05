@@ -3,7 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { api, apiUpload, toFormState } from "@/lib/api";
 import { WORKSPACE_TAG } from "@/lib/booking";
-import type { FormState } from "@/lib/types";
+import type { FormState, PackageFeature } from "@/lib/types";
 
 /** Admin workspace collections, as named in the API. */
 export type WorkspaceKind = "locations" | "space-types" | "spaces" | "addons" | "closures" | "cancellation-policies" | "pass-plans" | "membership-plans";
@@ -74,6 +74,31 @@ export async function removeSpacePhoto(spaceId: number): Promise<FormState> {
   updateTag(WORKSPACE_TAG);
   refresh();
   return { ok: true, message: "Photo removed." };
+}
+
+/* ---------- Packages (e.g. the podcast studio) ---------- */
+
+export type PackageDraft = {
+  id: number | null;
+  name: string;
+  description: string | null;
+  /** Kobo. */
+  price: number;
+  duration_minutes: number;
+  is_active: boolean;
+  features: Record<string, true | string>;
+};
+
+/** Saves the comparison rows and packages together; packages left out are removed. */
+export async function saveSpacePackages(spaceId: number, input: { features: PackageFeature[]; packages: PackageDraft[] }): Promise<FormState> {
+  try {
+    await api(`/admin/workspace/spaces/${spaceId}/packages`, { method: "PUT", body: input });
+  } catch (error) {
+    return toFormState(error);
+  }
+  updateTag(WORKSPACE_TAG);
+  refresh();
+  return { ok: true, message: input.packages.length === 0 ? "Packages removed. The space is booked by its rates again." : "Packages saved." };
 }
 
 /* ---------- Seats (hot desks) ---------- */

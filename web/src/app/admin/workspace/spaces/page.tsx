@@ -67,6 +67,11 @@ async function Spaces() {
                     <td className="px-5 py-3.5 text-muted">{space.capacity}</td>
                     <td className="px-5 py-3.5">
                       <ul className="space-y-0.5">
+                        {(space.packages ?? []).some((item) => item.is_active) && (
+                          <li className="text-foreground">
+                            {(space.packages ?? []).filter((item) => item.is_active).length} packages <span className="text-muted">from {formatNaira(Math.min(...(space.packages ?? []).filter((item) => item.is_active).map((item) => item.price)))}</span>
+                          </li>
+                        )}
                         {(space.rates ?? []).map((rate) => (
                           <li key={rate.unit} className={rate.is_active ? "text-foreground" : "text-muted line-through"}>
                             {formatNaira(rate.price)} <span className="text-muted">/ {rateUnits.find((u) => u.unit === rate.unit)?.per}</span>

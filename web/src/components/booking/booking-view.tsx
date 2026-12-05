@@ -62,7 +62,10 @@ export async function BookingView({ reference, token, paid, inDashboard = false 
 
         <div className={`grid border-t border-border ${showCode ? "sm:grid-cols-[minmax(0,1fr)_15rem]" : ""}`}>
           <div className="p-6 sm:p-8">
-            <p className="text-lg font-bold text-foreground">{booking.space_name}</p>
+            <p className="text-lg font-bold text-foreground">
+              {booking.space_name}
+              {booking.package_name && <span className="font-semibold text-muted"> · {booking.package_name} package</span>}
+            </p>
             <p className="mt-0.5 font-mono text-xs text-muted">{booking.reference}</p>
             <dl className="mt-5 space-y-2.5 text-[15px]">
               <Detail icon={Clock} label="When">

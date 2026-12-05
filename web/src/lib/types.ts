@@ -464,6 +464,25 @@ export type Space = {
   cancellation_policy?: CancellationPolicy | null;
   rates?: SpaceRate[];
   addons?: Addon[];
+  /** With active packages, the space is booked by package instead of its rates. */
+  packages?: SpacePackage[];
+  /** The rows of the packages' comparison table. */
+  package_features?: PackageFeature[];
+};
+
+/** A row of a space's package comparison (e.g. "Microphones"). */
+export type PackageFeature = { key: string; label: string };
+
+/** A fixed-price session, e.g. the podcast studio's Basic. `features` maps row keys to a tick (true) or short text; missing means not included. */
+export type SpacePackage = {
+  id: number;
+  name: string;
+  description: string | null;
+  price: number;
+  duration_minutes: number;
+  duration_label: string;
+  features: Record<string, true | string>;
+  is_active: boolean;
 };
 
 /** A space's walkthrough video, ready to play: an embed address for YouTube or Vimeo, or a video file. */
@@ -574,6 +593,8 @@ export type StaffBookingSpace = {
   capacity: number;
   shared: boolean;
   rates: { unit: RateUnit; price: number }[];
+  /** When there are packages, the space is booked by package instead of its rates. */
+  packages: { id: number; name: string; price: number; duration_minutes: number; duration_label: string }[];
   addons: { id: number; name: string; price: number; charge_type: AddonChargeType; max_quantity: number | null }[];
 };
 
@@ -595,7 +616,9 @@ export type Booking = {
   status_label: string;
   starts_at: string;
   ends_at: string;
-  rate_unit: RateUnit;
+  rate_unit: RateUnit | "package";
+  /** Booked as one of the space's packages. */
+  package_name?: string | null;
   quantity: number;
   seats: number;
   /** Named seats, on hot desks that have them set up. */

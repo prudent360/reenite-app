@@ -17,6 +17,9 @@ class SpaceRate extends Model
     /** Rate units, shortest first. */
     public const UNITS = ['hour', 'day', 'week', 'month'];
 
+    /** The booking's "unit" when it was booked as one of the space's packages (see SpacePackage). */
+    public const PACKAGE = 'package';
+
     /**
      * @return array<string, string>
      */

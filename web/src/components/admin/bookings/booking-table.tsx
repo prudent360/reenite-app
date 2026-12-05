@@ -18,8 +18,9 @@ const paidVia: Record<NonNullable<Booking["paid_via"]>, string> = {
   coupon: "Discount code",
 };
 
-/** "3 hours", "1 day", "2 weeks". */
+/** "3 hours", "1 day", "2 weeks", or the package booked. */
 function length(booking: Booking): string {
+  if (booking.package_name) return `${booking.package_name} package`;
   return `${booking.quantity} ${booking.rate_unit}${booking.quantity === 1 ? "" : "s"}`;
 }
 

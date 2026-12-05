@@ -1,4 +1,4 @@
-import type { AddonChargeType, OpeningDay, RateUnit } from "@/lib/types";
+import type { AddonChargeType, OpeningDay, PackageFeature, RateUnit, SpacePackage } from "@/lib/types";
 
 export const dayNames = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -55,3 +55,12 @@ export function formatMinutes(minutes: number | null): string {
 }
 
 const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"}`;
+
+/** What a package includes, in the comparison's row order: "Microphones", "Social media clips: 5". */
+export function packageIncludes(rows: PackageFeature[], item: Pick<SpacePackage, "features">): string[] {
+  return rows.flatMap((row) => {
+    const value = item.features[row.key];
+    if (value === true) return [row.label];
+    return typeof value === "string" && value.trim() !== "" ? [`${row.label}: ${value}`] : [];
+  });
+}

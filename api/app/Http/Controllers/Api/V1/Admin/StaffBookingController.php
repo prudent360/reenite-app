@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Addon;
 use App\Models\Space;
+use App\Models\SpacePackage;
 use App\Models\SpaceRate;
 use App\Models\User;
 use App\Workspace\BookingService;
@@ -35,13 +36,13 @@ class StaffBookingController extends Controller
         $spaces = Space::active()
             ->whereHas('location', fn ($query) => $query->where('is_active', true))
             ->whereHas('type', fn ($query) => $query->where('is_active', true))
-            ->with(['location', 'type', 'rates' => fn ($query) => $query->where('is_active', true), 'addons' => fn ($query) => $query->where('is_active', true)])
+            ->with(['location', 'type', 'rates' => fn ($query) => $query->where('is_active', true), 'addons' => fn ($query) => $query->where('is_active', true), 'packages' => fn ($query) => $query->where('is_active', true)])
             ->orderBy('location_id')
             ->orderBy('name')
             ->get();
 
         return response()->json(['data' => [
-            'spaces' => $spaces->filter(fn (Space $space) => $space->rates->isNotEmpty())->map(fn (Space $space) => [
+            'spaces' => $spaces->filter(fn (Space $space) => $space->rates->isNotEmpty() || $space->packages->isNotEmpty())->map(fn (Space $space) => [
                 'id' => $space->id,
                 'slug' => $space->slug,
                 'name' => $space->name,
@@ -49,6 +50,14 @@ class StaffBookingController extends Controller
                 'capacity' => $space->capacity,
                 'shared' => $space->isShared(),
                 'rates' => $space->rates->map(fn (SpaceRate $rate) => ['unit' => $rate->unit, 'price' => $rate->price])->values(),
+                // When there are packages, the space is booked by package instead of its rates.
+                'packages' => $space->packages->map(fn (SpacePackage $package) => [
+                    'id' => $package->id,
+                    'name' => $package->name,
+                    'price' => $package->price,
+                    'duration_minutes' => $package->duration_minutes,
+                    'duration_label' => $package->durationLabel(),
+                ])->values(),
                 'addons' => $space->addons->map(fn (Addon $addon) => [
                     'id' => $addon->id,
                     'name' => $addon->name,
@@ -164,7 +173,9 @@ class StaffBookingController extends Controller
             'space' => ['required', 'string', 'max:120'],
             'date' => ['required', 'date_format:Y-m-d'],
             'start_time' => ['nullable', 'date_format:H:i'],
-            'rate_unit' => ['required', 'string', Rule::in(SpaceRate::UNITS)],
+            'rate_unit' => ['required', 'string', Rule::in([...SpaceRate::UNITS, SpaceRate::PACKAGE])],
+            // Required by spaces that are booked by package (checked when pricing).
+            'package_id' => ['nullable', 'integer'],
             'quantity' => ['required', 'integer', 'min:1', 'max:90'],
             'seats' => ['required', 'integer', 'min:1', 'max:1000'],
             'addons' => ['nullable', 'array', 'max:20'],

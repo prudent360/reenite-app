@@ -12,6 +12,7 @@ use App\Models\CustomerPass;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Space;
+use App\Models\SpaceRate;
 use App\Models\User;
 use App\Notifications\BookingNotification;
 use App\Notifications\StaffAlertNotification;
@@ -87,12 +88,15 @@ class BookingService
      * book for a customer (see createForCustomer): no notice, no booking-ahead limit, no approval,
      * and the time may already have passed.
      *
-     * @param  array{date: string, start_time?: string|null, rate_unit: string, quantity: int, seats: int, seat_ids?: list<int>|null, addons?: list<array{id: int, quantity: int}>, use_pass?: bool, pass_id?: int, walk_in?: bool, staff?: bool}  $input
+     * Spaces with active packages are booked by package (`package_id`): one session at the package's
+     * price and length, instead of a rate. Passes don't cover packages.
+     *
+     * @param  array{date: string, start_time?: string|null, rate_unit: string, quantity: int, seats: int, seat_ids?: list<int>|null, addons?: list<array{id: int, quantity: int}>, use_pass?: bool, pass_id?: int, walk_in?: bool, staff?: bool, package_id?: int|null}  $input
      * @return array<string, mixed>
      */
     public function quote(Space $space, array $input, ?User $customer, ?int $ignoreBookingId = null): array
     {
-        $space->loadMissing(['location', 'type', 'cancellationPolicy', 'rates', 'addons']);
+        $space->loadMissing(['location', 'type', 'cancellationPolicy', 'rates', 'addons', 'packages']);
         abort_unless($space->is_active && $space->location->is_active && $space->type->is_active, 404);
         $byStaff = (bool) ($input['staff'] ?? false);
         if (($input['walk_in'] ?? false) || $byStaff) {
@@ -105,14 +109,26 @@ class BookingService
             $space->requires_approval = false;
         }
 
-        $rate = $space->rates->first(fn ($rate) => $rate->unit === $input['rate_unit'] && $rate->is_active);
-        if (! $rate) {
-            throw ValidationException::withMessages(['rate_unit' => "{$space->name} can't be booked by the {$input['rate_unit']}."]);
+        $package = null;
+        $packages = $space->packages->where('is_active', true);
+        if ($packages->isNotEmpty()) {
+            $package = $packages->firstWhere('id', (int) ($input['package_id'] ?? 0));
+            if (! $package) {
+                throw ValidationException::withMessages(['package_id' => "Choose a package for {$space->name}."]);
+            }
+            $input['rate_unit'] = SpaceRate::PACKAGE;
+            $input['quantity'] = 1;
+            $input['use_pass'] = false;
+        } else {
+            $rate = $space->rates->first(fn ($rate) => $rate->unit === $input['rate_unit'] && $rate->is_active);
+            if (! $rate) {
+                throw ValidationException::withMessages(['rate_unit' => "{$space->name} can't be booked by the {$input['rate_unit']}."]);
+            }
         }
 
         $quantity = (int) $input['quantity'];
         $seats = (int) $input['seats'];
-        [$startsAt, $endsAt] = $this->availability->window($space, $input['date'], $input['rate_unit'], $quantity, $input['start_time'] ?? null);
+        [$startsAt, $endsAt] = $this->availability->window($space, $input['date'], $input['rate_unit'], $quantity, $input['start_time'] ?? null, $package?->duration_minutes);
         $this->availability->assertBookable($space, $startsAt, $endsAt, $input['rate_unit'], $seats, $ignoreBookingId, $customer?->id, allowPast: $byStaff);
 
         // Chosen seats are optional: with none chosen, the booking gets the first free seats.
@@ -121,13 +137,19 @@ class BookingService
             $this->seatPlanner->assertChoice($space, $startsAt, $endsAt, $seatIds, $seats, $ignoreBookingId, $customer?->id);
         }
 
-        // Shared spaces (hot desks) are priced per person; a whole room is priced once.
-        $people = $space->isShared() ? $seats : 1;
-        $subtotal = $rate->price * $quantity * $people;
-        $lines = [[
-            'label' => $space->name.' · '.$quantity.' '.str($input['rate_unit'])->plural($quantity).($people > 1 ? " × {$people} people" : ''),
-            'amount' => $subtotal,
-        ]];
+        if ($package) {
+            // A package is one session at a set price, however many people come.
+            $subtotal = $package->price;
+            $lines = [['label' => "{$space->name} · {$package->name} package ({$package->durationLabel()})", 'amount' => $subtotal]];
+        } else {
+            // Shared spaces (hot desks) are priced per person; a whole room is priced once.
+            $people = $space->isShared() ? $seats : 1;
+            $subtotal = $rate->price * $quantity * $people;
+            $lines = [[
+                'label' => $space->name.' · '.$quantity.' '.str($input['rate_unit'])->plural($quantity).($people > 1 ? " × {$people} people" : ''),
+                'amount' => $subtotal,
+            ]];
+        }
 
         $hours = max(1, (int) ceil($startsAt->diffInMinutes($endsAt, true) / 60));
         $addons = [];
@@ -181,6 +203,7 @@ class BookingService
             'starts_at' => $startsAt,
             'ends_at' => $endsAt,
             'rate_unit' => $input['rate_unit'],
+            'package' => $package,
             'quantity' => $quantity,
             'seats' => $seats,
             'seat_ids' => $seatIds,
@@ -351,6 +374,8 @@ class BookingService
             'user_id' => $customer->id,
             'space_id' => $space->id,
             'customer_pass_id' => $quote['pass']?->id,
+            'space_package_id' => $quote['package']?->id,
+            'package_name' => $quote['package']?->name,
             'status' => $status,
             'starts_at' => $quote['starts_at'],
             'ends_at' => $quote['ends_at'],
@@ -462,7 +487,7 @@ class BookingService
             }
             $locked->update(['status' => BookingStatus::Held, 'hold_expires_at' => now()->addHours(self::APPROVED_HOLD_HOURS)]);
             $locked->load('addons');
-            $lines = [['label' => $locked->space_name.' · '.$locked->quantity.' '.str($locked->rate_unit)->plural($locked->quantity), 'amount' => $locked->subtotal]];
+            $lines = [['label' => $locked->space_name.' · '.($locked->package_name ? "{$locked->package_name} package" : $locked->quantity.' '.str($locked->rate_unit)->plural($locked->quantity)), 'amount' => $locked->subtotal]];
             foreach ($locked->addons as $addon) {
                 $lines[] = ['label' => $addon->name, 'amount' => $addon->total];
             }

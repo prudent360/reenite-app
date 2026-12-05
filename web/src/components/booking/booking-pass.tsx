@@ -50,6 +50,7 @@ export async function BookingPass({ reference, token, backHref }: { reference: s
           <div>
             <p className="text-sm text-[#5c6488]">{booking.location_name}</p>
             <h1 className="mt-1 text-3xl font-bold">{booking.space_name}</h1>
+            {booking.package_name && <p className="mt-0.5 font-semibold text-[#5c6488]">{booking.package_name} package</p>}
           </div>
 
           <dl className="grid grid-cols-2 gap-4 text-sm">

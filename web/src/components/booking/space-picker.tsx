@@ -109,6 +109,7 @@ export function SpacePicker({
           {shown.map((space) => {
             const active = selected === space.slug;
             const rates = (space.rates ?? []).filter((rate) => rate.is_active);
+            const packages = (space.packages ?? []).filter((item) => item.is_active);
             return (
               <button
                 key={space.id}
@@ -132,7 +133,13 @@ export function SpacePicker({
                   {space.summary && <span className="mt-1 block text-sm text-muted">{space.summary}</span>}
                 </span>
                 <span className="flex shrink-0 gap-4 text-sm sm:flex-col sm:items-end sm:gap-1">
-                  {rates.map((rate) => (
+                  {packages.length > 0 && (
+                    <span>
+                      <span className="text-muted">{packages.length} packages from </span>
+                      <span className="font-semibold text-brand-600">{formatNaira(Math.min(...packages.map((item) => item.price)))}</span>
+                    </span>
+                  )}
+                  {packages.length === 0 && rates.map((rate) => (
                     <span key={rate.unit}>
                       <span className="font-semibold text-brand-600">{formatNaira(rate.price)}</span>
                       <span className="text-muted">/{per[rate.unit]}</span>

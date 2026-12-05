@@ -60,7 +60,8 @@ class BookingNotification extends TemplatedNotification
 
         return [
             'booking_reference' => (string) $booking->reference,
-            'space_name' => $booking->space_name,
+            // "Podcast Studio (Premium package)" when booked as a package, so emails say what was booked.
+            'space_name' => $booking->package_name ? "{$booking->space_name} ({$booking->package_name} package)" : $booking->space_name,
             'location_name' => $booking->location_name,
             'location_address' => trim($booking->space->location->address.', '.$booking->space->location->city, ', '),
             'booking_date' => $startsAt->isSameDay($endsAt) || $endsAt->format('H:i') === '00:00' && $endsAt->copy()->subMinute()->isSameDay($startsAt)

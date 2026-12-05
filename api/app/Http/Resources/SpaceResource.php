@@ -53,6 +53,9 @@ class SpaceResource extends JsonResource
                 ->map(fn (SpaceRate $rate) => ['unit' => $rate->unit, 'price' => $rate->price, 'is_active' => $rate->is_active])
                 ->values()),
             'addons' => AddonResource::collection($this->whenLoaded('addons')),
+            // A space with packages is booked by package instead of its rates.
+            'package_features' => $this->whenLoaded('packages', fn () => $this->package_features ?? []),
+            'packages' => SpacePackageResource::collection($this->whenLoaded('packages')),
         ];
     }
 }

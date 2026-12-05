@@ -278,6 +278,9 @@ class BookingController extends Controller
         if ($booking->paid_via === 'pass' && $booking->customerPass?->plan) {
             return $booking->customerPass->plan->name;
         }
+        if ($booking->package_name) {
+            return "{$booking->package_name} package";
+        }
         $quantity = max(1, (int) $booking->quantity);
 
         return $quantity.' '.$booking->rate_unit.($quantity === 1 ? '' : 's');

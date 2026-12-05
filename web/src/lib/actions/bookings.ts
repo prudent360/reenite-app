@@ -16,6 +16,8 @@ export type BookingInput = {
   seat_ids?: number[];
   addons: { id: number; quantity: number }[];
   use_pass: boolean;
+  /** Spaces booked by package: the chosen package (rate_unit "package", quantity 1). */
+  package_id?: number | null;
   /** A discount code, priced in the quote and applied to the invoice when the booking is held. */
   coupon_code?: string | null;
 };
@@ -155,6 +157,7 @@ export type StaffBookingInput = {
   seats: number;
   addons: { id: number; quantity: number }[];
   use_pass: boolean;
+  package_id: number | null;
   customer_id: number | null;
 };
 

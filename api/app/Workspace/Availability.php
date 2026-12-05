@@ -5,6 +5,7 @@ namespace App\Workspace;
 use App\Models\BlackoutDate;
 use App\Models\Booking;
 use App\Models\Space;
+use App\Models\SpaceRate;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
@@ -22,11 +23,12 @@ class Availability
     public function __construct(private SeatPlanner $seatPlanner) {}
 
     /**
-     * Turns what the customer picked into the start and end of the booking.
+     * Turns what the customer picked into the start and end of the booking. A package lasts its
+     * own length (`$packageMinutes`) from the start time.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
-    public function window(Space $space, string $date, string $rateUnit, int $quantity, ?string $startTime): array
+    public function window(Space $space, string $date, string $rateUnit, int $quantity, ?string $startTime, ?int $packageMinutes = null): array
     {
         $space->loadMissing(['location', 'type']);
         $timezone = $this->timezone($space);
@@ -35,14 +37,15 @@ class Availability
             throw ValidationException::withMessages(['date' => 'Choose a valid date.']);
         }
 
-        if ($rateUnit === 'hour') {
+        if ($rateUnit === 'hour' || $rateUnit === SpaceRate::PACKAGE) {
             if ($startTime === null || ! preg_match('/^\d{2}:\d{2}$/', $startTime)) {
                 throw ValidationException::withMessages(['start_time' => 'Choose a start time.']);
             }
             [$hour, $minute] = array_map('intval', explode(':', $startTime));
             $startsAt = $day->setTime($hour, $minute);
+            $endsAt = $rateUnit === SpaceRate::PACKAGE ? $startsAt->addMinutes((int) $packageMinutes) : $startsAt->addHours($quantity);
 
-            return [$startsAt->utc(), $startsAt->addHours($quantity)->utc()];
+            return [$startsAt->utc(), $endsAt->utc()];
         }
 
         $opening = $this->hoursFor($space, $day);
@@ -97,7 +100,8 @@ class Availability
             $fail('date', "{$space->name} can be booked up to {$space->advance_booking_days} days ahead.");
         }
 
-        if ($rateUnit === 'hour') {
+        // Packages fit inside opening hours like hourly bookings, but their length is set by the package.
+        if ($rateUnit === 'hour' || $rateUnit === SpaceRate::PACKAGE) {
             $minutes = (int) $startsAt->diffInMinutes($endsAt);
             $opening = $this->hoursFor($space, $local->startOfDay());
             if ($opening === null) {
@@ -106,10 +110,10 @@ class Availability
             if ($local->lessThan($this->at($local->startOfDay(), $opening['opens'])) || $localEnd->greaterThan($this->at($local->startOfDay(), $opening['closes']))) {
                 $fail('start_time', 'On '.$local->format('l').'s, '.$space->name.' is open '.$this->describeHours($opening).'.');
             }
-            if ($space->min_duration_minutes && $minutes < $space->min_duration_minutes) {
+            if ($rateUnit === 'hour' && $space->min_duration_minutes && $minutes < $space->min_duration_minutes) {
                 $fail('quantity', 'The shortest booking is '.$this->describeMinutes($space->min_duration_minutes).'.');
             }
-            if ($space->max_duration_minutes && $minutes > $space->max_duration_minutes) {
+            if ($rateUnit === 'hour' && $space->max_duration_minutes && $minutes > $space->max_duration_minutes) {
                 $fail('quantity', 'The longest booking is '.$this->describeMinutes($space->max_duration_minutes).'.');
             }
         }

@@ -52,6 +52,9 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
   const [seats, setSeats] = useState(1);
   const [addons, setAddons] = useState<Record<number, number>>({});
   const [usePass, setUsePass] = useState(false);
+  // Spaces with packages (e.g. the podcast studio) are booked by package instead of their rates.
+  const [packageId, setPackageId] = useState<number | null>(space?.packages[0]?.id ?? null);
+  const byPackage = (space?.packages.length ?? 0) > 0;
 
   const [settlement, setSettlement] = useState<StaffBookingSettlement | null>(null);
   const [paidOn, setPaidOn] = useState(today);
@@ -72,7 +75,7 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
     return () => clearTimeout(timer);
   }, [query, customer, isNew]);
 
-  const hourly = unit === "hour";
+  const hourly = byPackage || unit === "hour";
   const needsStart = hourly && !startTime;
   const input: StaffBookingInput | null = useMemo(
     () =>
@@ -81,15 +84,16 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
             space: space.slug,
             date,
             start_time: startTime || null,
-            rate_unit: unit,
-            quantity,
+            rate_unit: byPackage ? "package" : unit,
+            quantity: byPackage ? 1 : quantity,
+            package_id: byPackage ? packageId : null,
             seats,
             addons: Object.entries(addons).filter(([, count]) => count > 0).map(([id, count]) => ({ id: Number(id), quantity: count })),
             use_pass: usePass,
             customer_id: customer?.id ?? null,
           }
         : null,
-    [space, date, needsStart, startTime, unit, quantity, seats, addons, usePass, customer],
+    [space, date, needsStart, startTime, unit, byPackage, packageId, quantity, seats, addons, usePass, customer],
   );
 
   // Live price whenever the booking changes and is complete enough to price.
@@ -127,6 +131,7 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
     setAddons({});
     setUsePass(false);
     setSeats((value) => Math.min(value, next?.capacity ?? 1));
+    setPackageId(next?.packages[0]?.id ?? null);
     if (next && !next.rates.some((rate) => rate.unit === unit)) {
       setUnit(next.rates[0]?.unit ?? "hour");
       setQuantity(1);
@@ -279,6 +284,26 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
             ))}
           </SelectField>
 
+          {byPackage ? (
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Package">
+              {current.packages.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={packageId === item.id}
+                  onClick={() => setPackageId(item.id)}
+                  className={cn("rounded-xl border p-3 text-left transition", packageId === item.id ? "border-brand-500 ring-1 ring-brand-500" : "border-border hover:border-navy-200")}
+                >
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-semibold text-foreground">{item.name}</span>
+                    <span className="text-sm font-bold tabular-nums text-foreground">{formatNaira(item.price)}</span>
+                  </span>
+                  <span className="block text-xs text-muted">{item.duration_label}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Book by">
             {current.rates.map((rate) => (
               <button
@@ -300,8 +325,10 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
               </button>
             ))}
           </div>
+          )}
+          {fieldError("package_id") && <p className="text-[13px] text-danger">{fieldError("package_id")?.[0]}</p>}
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className={cn("grid gap-4", byPackage ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
             <TextField
               label={hourly ? "Date" : "Starting"}
               name="date"
@@ -322,6 +349,7 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
               hint={hourly ? undefined : "Optional. Blank means opening time."}
               error={fieldError("start_time")}
             />
+            {!byPackage && (
             <TextField
               label={`Number of ${unitLabel[unit]}s`}
               name="quantity"
@@ -332,6 +360,7 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
               onChange={(event) => setQuantity(Math.max(1, Math.min(90, Number(event.target.value) || 1)))}
               error={fieldError("quantity")}
             />
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-4">

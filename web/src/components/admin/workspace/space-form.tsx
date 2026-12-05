@@ -158,7 +158,16 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
         </Card>
 
         <Card>
-          <CardHeader title="Prices" description={shared ? "Per seat. Tick the ways customers can book." : "Tick the ways customers can book this space."} />
+          <CardHeader
+            title="Prices"
+            description={
+              (space?.packages ?? []).some((item) => item.is_active)
+                ? "This space is booked by package (see Packages below), so these prices aren't offered. They're used again if you remove the packages."
+                : shared
+                  ? "Per seat. Tick the ways customers can book."
+                  : "Tick the ways customers can book this space."
+            }
+          />
           <div className="space-y-3 p-5 sm:p-6">
             {errors.rates && <p className="text-[13px] text-danger">{errors.rates[0]}</p>}
             {rateUnits.map(({ unit, label, per }) => {
