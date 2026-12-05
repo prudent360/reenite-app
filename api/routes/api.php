@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\Admin\Settings\SmsSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\SystemHealthController;
 use App\Http\Controllers\Api\V1\Admin\Settings\WhatsAppSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Settings\WorkspaceSettingsController;
+use App\Http\Controllers\Api\V1\Admin\StaffBookingController;
 use App\Http\Controllers\Api\V1\Admin\StaffController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\AddonController;
@@ -365,6 +366,12 @@ Route::prefix('v1')->name('v1.')->group(function () {
             });
 
             Route::prefix('bookings')->name('bookings.')->group(function () {
+                // Staff adding a booking for a customer. Before the {booking} routes so "new" isn't read as a reference.
+                Route::middleware('permission:bookings.manage')->group(function () {
+                    Route::get('new/options', [StaffBookingController::class, 'options'])->name('new.options');
+                    Route::post('new/quote', [StaffBookingController::class, 'quote'])->middleware('throttle:120,1')->name('new.quote');
+                    Route::post('/', [StaffBookingController::class, 'store'])->middleware('throttle:30,1')->name('store');
+                });
                 Route::middleware('permission:bookings.manage|bookings.checkin')->group(function () {
                     Route::get('/', [AdminBookingController::class, 'index'])->name('index');
                     Route::get('day', [AdminBookingController::class, 'day'])->name('day');

@@ -565,6 +565,29 @@ export type BookingQuote = {
   hold_minutes: number;
 };
 
+/** Admin "New booking": the spaces staff can book for a customer. */
+export type StaffBookingSpace = {
+  id: number;
+  slug: string;
+  name: string;
+  location_name: string;
+  capacity: number;
+  shared: boolean;
+  rates: { unit: RateUnit; price: number }[];
+  addons: { id: number; name: string; price: number; charge_type: AddonChargeType; max_quantity: number | null }[];
+};
+
+export type StaffBookingOptions = { spaces: StaffBookingSpace[]; today: string };
+
+/** How a booking staff add is settled: paid already, paid online later, or free. */
+export type StaffBookingSettlement = "pending" | "cash" | "pos" | "bank_transfer" | "complimentary";
+
+export type StaffBookingQuote = Pick<BookingQuote, "starts_at" | "ends_at" | "lines" | "subtotal" | "addons_total" | "discount" | "discount_label" | "total" | "eligible_pass"> & {
+  /** The time has already started or ended (logging a past visit). */
+  started: boolean;
+  ended: boolean;
+};
+
 export type Booking = {
   id: number;
   reference: string;
@@ -606,6 +629,8 @@ export type Booking = {
   invoice?: Invoice | null;
   customer?: { id: number; name: string; email: string; phone: string | null; is_guest: boolean };
   checked_in_by?: string | null;
+  /** Staff only: who added the booking for the customer. */
+  created_by?: string | null;
   /** A bank transfer staff still have to check against the bank statement (admin lists only). */
   pending_transfer?: Payment | null;
   created_at: string | null;

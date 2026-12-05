@@ -75,9 +75,10 @@ class Availability
     }
 
     /**
-     * Throws a validation error naming the first rule the booking breaks.
+     * Throws a validation error naming the first rule the booking breaks. `$allowPast` is for staff
+     * logging a booking after the fact: the time may already have started or ended.
      */
-    public function assertBookable(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, string $rateUnit, int $seats, ?int $ignoreBookingId = null, ?int $forUserId = null): void
+    public function assertBookable(Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, string $rateUnit, int $seats, ?int $ignoreBookingId = null, ?int $forUserId = null, bool $allowPast = false): void
     {
         $space->loadMissing(['location', 'type']);
         $fail = fn (string $field, string $message) => throw ValidationException::withMessages([$field => $message]);
@@ -87,7 +88,7 @@ class Availability
         if ($seats < 1 || $seats > $space->capacity) {
             $fail('seats', "{$space->name} fits up to {$space->capacity} ".($space->capacity === 1 ? 'person' : 'people').'.');
         }
-        if ($startsAt->lessThan($this->earliestStart($space))) {
+        if (! $allowPast && $startsAt->lessThan($this->earliestStart($space))) {
             $fail('start_time', $space->min_notice_minutes
                 ? 'Please book at least '.$this->describeMinutes($space->min_notice_minutes).' ahead.'
                 : 'That time has already passed.');

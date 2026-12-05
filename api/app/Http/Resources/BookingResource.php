@@ -94,6 +94,8 @@ class BookingResource extends JsonResource
                 'is_guest' => $this->user->isGuest(),
             ]),
             'checked_in_by' => $this->whenLoaded('checkedInBy', fn () => $this->checkedInBy?->name),
+            // The staff member who added it for the customer; empty when the customer booked.
+            'created_by' => $this->whenLoaded('createdBy', fn () => $this->createdBy?->name),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

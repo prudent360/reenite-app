@@ -4,10 +4,13 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Support\MailSettings;
+use App\Support\MutedNotifications;
 use App\Support\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -21,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(Settings::class);
+        $this->app->scoped(MutedNotifications::class);
     }
 
     /**
@@ -29,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Returning false cancels the notification; null lets it through.
+        Event::listen(NotificationSending::class, fn (NotificationSending $event) => $this->app->make(MutedNotifications::class)->covers($event->notifiable) ? false : null);
 
         Password::defaults(fn () => $this->app->isProduction()
             ? Password::min(8)->letters()->numbers()->uncompromised()

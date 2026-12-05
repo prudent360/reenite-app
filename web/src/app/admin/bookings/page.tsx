@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, LayoutList, Search } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, LayoutList, Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { BookingTable } from "@/components/admin/bookings/booking-table";
 import { CheckInBox } from "@/components/admin/bookings/check-in-box";
@@ -44,7 +44,15 @@ const text = (query: Query, key: string) => (typeof query[key] === "string" ? (q
 export default function BookingsAdminPage({ searchParams }: PageProps<"/admin/bookings">) {
   return (
     <>
-      <PageHeader title="Bookings" description="Today's arrivals, check-in, approvals and every booking." />
+      <PageHeader
+        title="Bookings"
+        description="Today's arrivals, check-in, approvals and every booking."
+        actions={
+          <Suspense fallback={null}>
+            <NewBookingButton />
+          </Suspense>
+        }
+      />
       <div className="space-y-6">
         <Suspense fallback={<CheckInBox />}>
           {searchParams.then((query) => (
@@ -58,6 +66,17 @@ export default function BookingsAdminPage({ searchParams }: PageProps<"/admin/bo
         </Suspense>
       </div>
     </>
+  );
+}
+
+/** Only for staff who can manage bookings (front desk and operations). */
+async function NewBookingButton() {
+  const staff = await requireStaff();
+  if (!can(staff, "bookings.manage")) return null;
+  return (
+    <ButtonLink href="/admin/bookings/new" size="sm">
+      <Plus className="size-4" /> New booking
+    </ButtonLink>
   );
 }
 

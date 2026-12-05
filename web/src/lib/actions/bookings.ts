@@ -3,7 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { api, apiUpload, toFormState } from "@/lib/api";
 import { BOOKING_SETTINGS_TAG } from "@/lib/booking";
-import type { Booking, BookingQuote, BookingSettings, DayAvailability, FormState, PassHolder, Payment, SeatMap, Space } from "@/lib/types";
+import type { Booking, BookingQuote, BookingSettings, DayAvailability, FormState, PassHolder, Payment, SeatMap, Space, StaffBookingQuote, StaffBookingSettlement } from "@/lib/types";
 
 export type BookingInput = {
   space: string;
@@ -142,6 +142,50 @@ async function adminCall(path: string, body: object | undefined, message: string
   }
   refresh();
   return { ok: true, message };
+}
+
+/* ---------- Staff adding a booking for a customer ---------- */
+
+export type StaffBookingInput = {
+  space: string;
+  date: string;
+  start_time: string | null;
+  rate_unit: string;
+  quantity: number;
+  seats: number;
+  addons: { id: number; quantity: number }[];
+  use_pass: boolean;
+  customer_id: number | null;
+};
+
+/** Prices the booking for that customer; the time may be in the past. */
+export async function getStaffBookingQuote(input: StaffBookingInput): Promise<Result<StaffBookingQuote>> {
+  try {
+    const { data } = await api<{ data: StaffBookingQuote }>("/admin/bookings/new/quote", { method: "POST", body: input });
+    return { ok: true, data };
+  } catch (error) {
+    return toFormState(error);
+  }
+}
+
+export async function createStaffBooking(
+  input: StaffBookingInput & {
+    /** Someone without an account: they get a guest record, as when they book on the site. */
+    customer: { name: string; email: string; phone: string | null } | null;
+    settlement: StaffBookingSettlement;
+    notify_customer: boolean;
+    payment_note: string | null;
+    paid_on: string | null;
+    notes: string | null;
+  },
+): Promise<Result<{ reference: string }>> {
+  try {
+    const { data } = await api<{ data: Booking }>("/admin/bookings", { method: "POST", body: input });
+    refresh();
+    return { ok: true, data: { reference: data.reference } };
+  } catch (error) {
+    return toFormState(error);
+  }
 }
 
 export async function checkInByCode(code: string): Promise<Result<Booking>> {

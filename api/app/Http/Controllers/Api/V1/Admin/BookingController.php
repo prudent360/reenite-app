@@ -285,7 +285,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking): BookingResource
     {
-        $booking->load(['user', 'space.location', 'addons', 'assignedSeats', 'invoice.payments', 'checkedInBy']);
+        $booking->load(['user', 'space.location', 'addons', 'assignedSeats', 'invoice.payments', 'checkedInBy', 'createdBy']);
         $resource = new BookingResource($booking);
         if ($booking->status->isCancellable()) {
             $paid = $booking->invoice ? max(0, $booking->invoice->amount_paid - $booking->invoice->amount_refunded) : 0;
