@@ -189,7 +189,7 @@ class FrontendLinks
      */
     public static function adminBookingsNeedingAction(): string
     {
-        return self::base().'/admin/bookings?view=table&filter=action';
+        return self::base().'/admin/bookings?filter=action';
     }
 
     public static function adminTransfers(): string

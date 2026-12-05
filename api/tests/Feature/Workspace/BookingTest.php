@@ -691,7 +691,7 @@ class BookingTest extends TestCase
         $this->signIn(User::factory()->create())->postJson('/api/v1/bookings', $this->roomBooking())->assertCreated();
 
         Notification::assertSentTo($frontDesk, StaffAlertNotification::class, fn (StaffAlertNotification $alert) => $alert->key === EmailTemplateKey::StaffBookingRequest
-            && str_ends_with($alert->url, '/admin/bookings?view=table&filter=action'));
+            && str_ends_with($alert->url, '/admin/bookings?filter=action'));
         Notification::assertSentTo($owner, StaffAlertNotification::class, fn (StaffAlertNotification $alert, array $channels) => $alert->key === EmailTemplateKey::StaffBookingRequest && $channels === ['database']);
     }
 
@@ -719,7 +719,7 @@ class BookingTest extends TestCase
         Notification::assertSentTo($frontDesk, StaffAlertNotification::class, fn (StaffAlertNotification $alert) => $alert->key === EmailTemplateKey::StaffTransferToReview
             && str_ends_with($alert->url, '/admin/finance/transfers'));
         Notification::assertSentTo($operations, StaffAlertNotification::class, fn (StaffAlertNotification $alert) => $alert->key === EmailTemplateKey::StaffTransferToReview
-            && str_ends_with($alert->url, '/admin/bookings?view=table&filter=action'));
+            && str_ends_with($alert->url, '/admin/bookings?filter=action'));
     }
 
     public function test_the_booking_form_shows_a_discount_code_before_confirming(): void

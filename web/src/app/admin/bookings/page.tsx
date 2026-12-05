@@ -86,7 +86,8 @@ async function Bookings({ query }: { query: Query }) {
   if (!can(staff, "bookings.manage") && !can(staff, "bookings.checkin")) redirect("/admin?denied=1");
   const canManage = can(staff, "bookings.manage");
 
-  const view = text(query, "view") === "table" ? "table" : "calendar";
+  // The table is the default; the day calendar is a click away.
+  const view = text(query, "view") === "calendar" ? "calendar" : "table";
   const date = /^\d{4}-\d{2}-\d{2}$/.test(text(query, "date")) ? text(query, "date") : null;
   const search = text(query, "search");
   const filter: Filter = text(query, "filter") in filters ? (text(query, "filter") as Filter) : "all";
@@ -98,7 +99,7 @@ async function Bookings({ query }: { query: Query }) {
   /** Builds a link to this page, keeping the view and anything not overridden. */
   const link = (patch: Record<string, string>) => {
     const next = new URLSearchParams({
-      ...(view === "table" && { view }),
+      ...(view === "calendar" && { view }),
       ...(date && { date }),
       ...(search && { search }),
       ...(view === "table" && filter !== "all" && { filter }),
@@ -111,14 +112,14 @@ async function Bookings({ query }: { query: Query }) {
 
   const label = new Intl.DateTimeFormat("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${day.date}T12:00:00Z`));
   const tiles = [
-    { label: date ? "Bookings" : "Bookings today", value: day.counts.bookings, href: link({ view: "", filter: "", search: "", page: "" }) },
-    { label: "Still to arrive", value: day.counts.arrivals, href: link({ view: "", filter: "", search: "", page: "" }) },
-    { label: "Checked in", value: day.counts.checked_in, href: link({ view: "", filter: "", search: "", page: "" }) },
+    { label: date ? "Bookings" : "Bookings today", value: day.counts.bookings, href: link({ view: "calendar", filter: "", search: "", page: "" }) },
+    { label: "Still to arrive", value: day.counts.arrivals, href: link({ view: "calendar", filter: "", search: "", page: "" }) },
+    { label: "Checked in", value: day.counts.checked_in, href: link({ view: "calendar", filter: "", search: "", page: "" }) },
     {
       label: "Needs your action",
       value: needsAction,
       detail: needsAction > 0 ? [day.counts.awaiting_approval > 0 && `${day.counts.awaiting_approval} to approve`, day.counts.transfers_to_check > 0 && `${day.counts.transfers_to_check} transfer${day.counts.transfers_to_check === 1 ? "" : "s"} to check`].filter(Boolean).join(" · ") : null,
-      href: link({ view: "table", filter: "action", date: "", search: "", page: "" }),
+      href: link({ view: "", filter: "action", date: "", search: "", page: "" }),
       highlight: needsAction > 0,
     },
   ];
@@ -133,10 +134,10 @@ async function Bookings({ query }: { query: Query }) {
 
   const viewSwitch = (
     <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="tablist" aria-label="Bookings view">
-      {([["calendar", "Calendar", CalendarDays], ["table", "Table", LayoutList]] as const).map(([key, title, Icon]) => (
+      {([["table", "Table", LayoutList], ["calendar", "Calendar", CalendarDays]] as const).map(([key, title, Icon]) => (
         <Link
           key={key}
-          href={link({ view: key === "table" ? "table" : "", filter: "", page: "" })}
+          href={link({ view: key === "calendar" ? "calendar" : "", filter: "", page: "" })}
           role="tab"
           aria-selected={view === key}
           className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition", view === key ? "bg-navy-900 text-white dark:bg-navy-700" : "text-muted hover:text-foreground")}
@@ -149,7 +150,7 @@ async function Bookings({ query }: { query: Query }) {
 
   const searchBox = (
     <form className="relative" action="/admin/bookings">
-      {view === "table" && <input type="hidden" name="view" value="table" />}
+      {view === "calendar" && <input type="hidden" name="view" value="calendar" />}
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <input
         name="search"
@@ -186,7 +187,7 @@ async function Bookings({ query }: { query: Query }) {
                 <ChevronRight className="size-4" />
               </ButtonLink>
               {date && (
-                <Link href="/admin/bookings" className="ml-2 text-sm font-semibold text-brand-600 hover:underline">
+                <Link href={link({ date: "", search: "" })} className="ml-2 text-sm font-semibold text-brand-600 hover:underline">
                   Today
                 </Link>
               )}
@@ -204,7 +205,6 @@ async function Bookings({ query }: { query: Query }) {
             {viewSwitch}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <form action="/admin/bookings" className="flex items-center gap-2">
-                <input type="hidden" name="view" value="table" />
                 {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
                 {search && <input type="hidden" name="search" value={search} />}
                 <label className="sr-only" htmlFor="booking-date">Only bookings on</label>
