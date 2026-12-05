@@ -152,7 +152,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/admin/orders"
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-surface-muted text-xs font-semibold uppercase tracking-wider text-muted">
                 <tr>

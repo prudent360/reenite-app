@@ -95,7 +95,7 @@ async function ServiceTable({ searchParams }: { searchParams: PageProps<"/admin/
             action={<ButtonLink href="/admin/services/new">New service</ButtonLink>}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-surface-muted text-xs font-semibold uppercase tracking-wider text-muted">
                 <tr>

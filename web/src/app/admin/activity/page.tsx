@@ -89,7 +89,7 @@ async function ActivityTable({ searchParams }: { searchParams: PageProps<"/admin
       {entries.length === 0 ? (
         <EmptyState icon={History} title="No activity found" description={search || event || from || to ? "Nothing matches these filters." : "Changes and sign-ins will appear here."} />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="bg-surface-muted text-xs font-semibold text-muted">
               <tr>

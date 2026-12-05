@@ -3,7 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { api, apiUpload, toFormState } from "@/lib/api";
 import { BOOKING_SETTINGS_TAG } from "@/lib/booking";
-import type { Booking, BookingQuote, BookingSettings, DayAvailability, FormState, Payment, SeatMap, Space } from "@/lib/types";
+import type { Booking, BookingQuote, BookingSettings, DayAvailability, FormState, PassHolder, Payment, SeatMap, Space } from "@/lib/types";
 
 export type BookingInput = {
   space: string;
@@ -149,6 +149,27 @@ export async function checkInByCode(code: string): Promise<Result<Booking>> {
     const { data } = await api<{ data: Booking }>("/admin/bookings/check-in", { method: "POST", body: { code } });
     refresh();
     return { ok: true, data, message: `${data.customer?.name ?? "Guest"} is checked in to ${data.space_name}.` };
+  } catch (error) {
+    return toFormState(error);
+  }
+}
+
+/** Front desk: customers with an active pass, by name, email or phone. */
+export async function findPassHolders(search: string): Promise<PassHolder[]> {
+  try {
+    const { data } = await api<{ data: PassHolder[] }>(`/admin/bookings/pass-holders?search=${encodeURIComponent(search)}`);
+    return data;
+  } catch {
+    return [];
+  }
+}
+
+/** Front desk: books today on the customer's pass and checks them in. */
+export async function checkInWithPass(passId: number): Promise<Result<Booking>> {
+  try {
+    const { data } = await api<{ data: Booking }>(`/admin/bookings/pass-check-in/${passId}`, { method: "POST" });
+    refresh();
+    return { ok: true, data, message: `${data.customer?.name ?? "Customer"} is checked in to ${data.space_name} on their pass.` };
   } catch (error) {
     return toFormState(error);
   }

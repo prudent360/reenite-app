@@ -71,17 +71,20 @@ function flexTab(passes: PassPlan[]): PlanTab {
 
 /**
  * Flex passes, membership and virtual address plans, switched with a tab like on book.reenite.com.
- * The Flex passes tab shows when `passes` has any. `only` shows a single plan type without the
- * switch (the homepage shows the virtual address).
+ * The Flex passes tab shows when `passes` has any. `only` picks which plan types to show, in that
+ * order (the homepage shows the virtual address, then flex passes); with one there's no switch.
  */
-export function Plans({ only, bookingOnThisSite = false, passes = [] }: { only?: PlanTab["key"]; bookingOnThisSite?: boolean; passes?: PassPlan[] }) {
+export function Plans({ only, bookingOnThisSite = false, passes = [] }: { only?: PlanTab["key"] | PlanTab["key"][]; bookingOnThisSite?: boolean; passes?: PassPlan[] }) {
   const all = passes.length > 0 ? [flexTab(passes), ...tabs] : tabs;
-  const shown = only ? all.filter((item) => item.key === only) : all;
+  const keys = only === undefined ? null : Array.isArray(only) ? only : [only];
+  const shown = keys ? keys.flatMap((key) => all.filter((item) => item.key === key)) : all;
+  // The first plan type names the section, so links like /#virtual-address still land on it.
+  const sectionId = keys ? shown[0]?.key : "plans";
   const [active, setActive] = useState(0);
   const tab = shown[active]!;
 
   return (
-    <section id={only ?? "plans"} className="scroll-mt-20 bg-surface-muted">
+    <section id={sectionId} className="scroll-mt-20 bg-surface-muted">
       <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
         <div data-reveal="" className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold leading-[1.15] text-foreground sm:text-[2.6rem]">{tab.title}</h2>

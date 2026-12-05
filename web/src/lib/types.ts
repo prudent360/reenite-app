@@ -1382,3 +1382,14 @@ export type FormResponse = FormResponseRow & {
   fields: FormPageField[];
   summary?: string;
 };
+
+/** A customer's active pass, as the front desk finds it for a walk-in. */
+export type PassHolder = {
+  id: number;
+  name: string;
+  credit_type: "visits" | "hours";
+  credits: number;
+  credits_left: number;
+  ends_at: string | null;
+  customer: { id: number; name: string; email: string | null; phone: string | null };
+};

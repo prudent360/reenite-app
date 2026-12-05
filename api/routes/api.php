@@ -370,6 +370,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
                     Route::get('day', [AdminBookingController::class, 'day'])->name('day');
                     Route::get('monitor', [AdminBookingController::class, 'monitor'])->name('monitor');
                     Route::post('check-in', [AdminBookingController::class, 'checkInByCode'])->name('check-in-by-code');
+                    Route::get('pass-holders', [AdminBookingController::class, 'passHolders'])->name('pass-holders');
+                    Route::post('pass-check-in/{pass}', [AdminBookingController::class, 'checkInWithPass'])->middleware('throttle:30,1')->name('pass-check-in');
                     Route::get('{booking}', [AdminBookingController::class, 'show'])->name('show');
                     Route::post('{booking}/check-in', [AdminBookingController::class, 'checkIn'])->name('check-in');
                 });

@@ -126,7 +126,7 @@ async function Finance({ searchParams }: { searchParams: PageProps<"/admin/finan
         {payments.length === 0 ? (
           <EmptyState icon={Wallet} title={status || search ? "No payments match" : "No payments yet"} description="Payments appear here as customers pay their invoices." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-surface-muted text-xs font-semibold uppercase tracking-wider text-muted">
                 <tr>

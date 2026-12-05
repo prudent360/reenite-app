@@ -40,7 +40,7 @@ export function useWorkspaceSave(kind: WorkspaceKind, id: number | null) {
 }
 
 const timeClasses =
-  "h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 aria-invalid:border-danger disabled:opacity-40";
+  "h-10 w-full min-w-0 rounded-xl border border-border bg-surface px-3 text-sm text-foreground focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 aria-invalid:border-danger disabled:opacity-40";
 
 /** Seven rows of open/closed toggles with opening and closing times. */
 export function HoursEditor({ value, onChange, errors, prefix = "hours" }: { value: OpeningDay[]; onChange: (hours: OpeningDay[]) => void; errors: Record<string, string[]>; prefix?: string }) {
@@ -53,7 +53,7 @@ export function HoursEditor({ value, onChange, errors, prefix = "hours" }: { val
         const error = errors[`${prefix}.${index}.closes`]?.[0] ?? errors[`${prefix}.${index}.opens`]?.[0];
         return (
           <div key={entry.day}>
-            <div className="grid grid-cols-[110px_auto_1fr_1fr] items-center gap-3 sm:grid-cols-[130px_auto_150px_150px]">
+            <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 sm:grid-cols-[130px_auto_150px_150px] sm:gap-3">
               <span className="text-sm font-medium text-foreground">{dayNames[entry.day]}</span>
               <label className="flex items-center gap-2 text-sm text-muted">
                 <input

@@ -64,7 +64,7 @@ async function InvoiceTable({ searchParams }: { searchParams: PageProps<"/admin/
       {invoices.length === 0 ? (
         <EmptyState icon={ReceiptText} title={status || search ? "No invoices match" : "No invoices yet"} description="Raise an invoice to bill a customer." action={<ButtonLink href="/admin/finance/invoices/new">New invoice</ButtonLink>} />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-surface-muted text-xs font-semibold uppercase tracking-wider text-muted">
               <tr>

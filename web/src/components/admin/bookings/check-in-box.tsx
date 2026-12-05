@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/ui/loader";
 import { checkInByCode } from "@/lib/actions/bookings";
 import { CheckInScanner } from "@/components/admin/bookings/check-in-scanner";
+import { PassCheckIn } from "@/components/admin/bookings/pass-check-in";
 import { cn } from "@/lib/utils";
 
 /**
@@ -64,6 +65,7 @@ export function CheckInBox({ initialCode = "" }: { initialCode?: string }) {
           {result.message}
         </Alert>
       )}
+      <PassCheckIn />
     </Card>
   );
 }

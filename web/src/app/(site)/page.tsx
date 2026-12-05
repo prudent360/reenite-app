@@ -80,7 +80,7 @@ export default async function HomePage() {
       <LegalExpertsSection />
       <HowServicesWork />
       <PopularServices catalogue={catalogue} />
-      <Plans only="virtual-address" />
+      <Plans only={["virtual-address", "flex"]} passes={workspace?.pass_plans ?? []} bookingOnThisSite={bookingSettings.destination === "internal"} />
       <WhoWeHelp />
       <CommunityRow />
       <LibrarySection />

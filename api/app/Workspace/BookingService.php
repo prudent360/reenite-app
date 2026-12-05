@@ -19,6 +19,7 @@ use App\Payments\InvoiceService;
 use App\Payments\PaymentService;
 use App\Support\FrontendLinks;
 use App\Support\Money;
+use App\Support\MutedNotifications;
 use App\Support\Settings;
 use App\Support\StaffAlerts;
 use Carbon\CarbonImmutable;
@@ -55,6 +56,7 @@ class BookingService
         private Settings $settings,
         private SeatPlanner $seatPlanner,
         private Waitlist $waitlist,
+        private MutedNotifications $muted,
     ) {}
 
     /**
@@ -80,13 +82,28 @@ class BookingService
     /**
      * Prices a booking without saving anything.
      *
-     * @param  array{date: string, start_time?: string|null, rate_unit: string, quantity: int, seats: int, seat_ids?: list<int>|null, addons?: list<array{id: int, quantity: int}>, use_pass?: bool}  $input
+     * `walk_in` and `pass_id` are set only by the front desk (see checkInWithPass): someone already
+     * at reception needs no notice, and the desk picks which pass pays. `staff` is set when staff
+     * book for a customer (see createForCustomer): no notice, no booking-ahead limit, no approval,
+     * and the time may already have passed.
+     *
+     * @param  array{date: string, start_time?: string|null, rate_unit: string, quantity: int, seats: int, seat_ids?: list<int>|null, addons?: list<array{id: int, quantity: int}>, use_pass?: bool, pass_id?: int, walk_in?: bool, staff?: bool}  $input
      * @return array<string, mixed>
      */
     public function quote(Space $space, array $input, ?User $customer, ?int $ignoreBookingId = null): array
     {
         $space->loadMissing(['location', 'type', 'cancellationPolicy', 'rates', 'addons']);
         abort_unless($space->is_active && $space->location->is_active && $space->type->is_active, 404);
+        $byStaff = (bool) ($input['staff'] ?? false);
+        if (($input['walk_in'] ?? false) || $byStaff) {
+            // Not saved: only this quote ignores the space's minimum notice.
+            $space->min_notice_minutes = 0;
+        }
+        if ($byStaff) {
+            // Also not saved: staff can book any date, and booking it themselves is the approval.
+            $space->advance_booking_days = null;
+            $space->requires_approval = false;
+        }
 
         $rate = $space->rates->first(fn ($rate) => $rate->unit === $input['rate_unit'] && $rate->is_active);
         if (! $rate) {
@@ -96,7 +113,7 @@ class BookingService
         $quantity = (int) $input['quantity'];
         $seats = (int) $input['seats'];
         [$startsAt, $endsAt] = $this->availability->window($space, $input['date'], $input['rate_unit'], $quantity, $input['start_time'] ?? null);
-        $this->availability->assertBookable($space, $startsAt, $endsAt, $input['rate_unit'], $seats, $ignoreBookingId, $customer?->id);
+        $this->availability->assertBookable($space, $startsAt, $endsAt, $input['rate_unit'], $seats, $ignoreBookingId, $customer?->id, allowPast: $byStaff);
 
         // Chosen seats are optional: with none chosen, the booking gets the first free seats.
         $seatIds = array_values(array_map('intval', $input['seat_ids'] ?? []));
@@ -141,7 +158,7 @@ class BookingService
         $discountLabel = null;
         $pass = null;
         $credits = $this->creditsNeeded($input['rate_unit'], $startsAt, $endsAt, $space);
-        $eligiblePass = $customer && $credits !== null ? $this->usablePass($customer, $space, $startsAt, $endsAt, $credits) : null;
+        $eligiblePass = $customer && $credits !== null ? $this->usablePass($customer, $space, $startsAt, $endsAt, $credits, $input['pass_id'] ?? null) : null;
         $creditsNeeded = $eligiblePass ? ($eligiblePass->credit_type === 'hours' ? $credits['hours'] : $credits['days']) : 0;
 
         if (($input['use_pass'] ?? false) && $eligiblePass) {
@@ -195,50 +212,21 @@ class BookingService
             // Serialises bookings for this space so two people can't take the same slot.
             Space::whereKey($space->id)->lockForUpdate()->first();
             $quote = $this->quote($space->fresh(), $input, $customer);
+            abort_if(isset($input['pass_id']) && ! $quote['pass'], 422, 'That pass no longer covers this booking.');
 
-            if ($quote['pass']) {
-                $pass = CustomerPass::whereKey($quote['pass']->id)->lockForUpdate()->firstOrFail();
-                abort_if($pass->creditsLeft() < $quote['pass_credits'], 422, 'Your pass no longer has enough credits for this booking.');
-                $pass->increment('credits_used', $quote['pass_credits']);
-            }
+            $this->spendPassCredits($quote);
 
-            $policy = $quote['space']->cancellationPolicy;
             $status = match (true) {
                 $quote['requires_approval'] => BookingStatus::PendingApproval,
                 $quote['total'] === 0 => BookingStatus::Confirmed,
                 default => BookingStatus::Held,
             };
 
-            $booking = Booking::create([
-                'user_id' => $customer->id,
-                'space_id' => $space->id,
-                'customer_pass_id' => $quote['pass']?->id,
-                'status' => $status,
-                'starts_at' => $quote['starts_at'],
-                'ends_at' => $quote['ends_at'],
-                'rate_unit' => $quote['rate_unit'],
-                'quantity' => $quote['quantity'],
-                'seats' => $quote['seats'],
-                'subtotal' => $quote['subtotal'],
-                'addons_total' => $quote['addons_total'],
-                'discount' => $quote['discount'],
-                'discount_label' => $quote['discount_label'],
-                'total' => $quote['total'],
-                'pass_credits_used' => $quote['pass_credits'],
+            $booking = $this->persist($space, $quote, $customer, $status, [
                 'paid_via' => $status === BookingStatus::Confirmed ? ($quote['pass'] ? 'pass' : 'free') : null,
                 'hold_expires_at' => $status === BookingStatus::Held ? now()->addMinutes(self::HOLD_MINUTES) : null,
-                'check_in_code' => $status === BookingStatus::Confirmed ? Booking::newCheckInCode() : null,
-                'confirmed_at' => $status === BookingStatus::Confirmed ? now() : null,
-                'manage_token' => Str::random(40),
-                'space_name' => $quote['space']->name,
-                'location_name' => $quote['space']->location->name,
-                'policy_snapshot' => $policy ? ['name' => $policy->name, 'rules' => $policy->rules, 'summary' => $policy->summary()] : null,
                 'notes' => $input['notes'] ?? null,
             ]);
-            foreach ($quote['addons'] as $addon) {
-                $booking->addons()->create($addon);
-            }
-            $this->seatPlanner->assign($booking, $quote['space'], $quote['seat_ids']);
 
             if ($status === BookingStatus::Held) {
                 $this->raiseInvoice($booking, $quote['lines']);
@@ -255,6 +243,139 @@ class BookingService
         };
 
         return $booking->refresh();
+    }
+
+    /**
+     * Staff booking on a customer's behalf: someone at the desk or on the phone, or a visit that
+     * already happened. Notice, booking-ahead limits and approval don't apply, and the time may be
+     * in the past. Bookings that have already ended are saved as completed.
+     *
+     * How it's settled:
+     * - pending: the customer pays online, with a day to do it (as after an approval). Only for
+     *   bookings that haven't started yet.
+     * - cash, pos or bank_transfer: staff have the money, so the payment is recorded and it confirms.
+     * - complimentary: nothing to pay.
+     *
+     * With `$notifyCustomer` off the customer isn't messaged about it at all; staff alerts still go.
+     *
+     * @param  array<string, mixed>  $input  as for quote, plus notes
+     * @param  'pending'|'cash'|'pos'|'bank_transfer'|'complimentary'  $settlement
+     */
+    public function createForCustomer(Space $space, array $input, User $customer, User $staff, string $settlement, bool $notifyCustomer = true, ?string $paymentNote = null, ?string $paidOn = null): Booking
+    {
+        $book = fn () => $this->storeForCustomer($space, ['staff' => true] + $input, $customer, $staff, $settlement, $paymentNote, $paidOn);
+
+        return $notifyCustomer ? $book() : $this->muted->for($customer, $book);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function storeForCustomer(Space $space, array $input, User $customer, User $staff, string $settlement, ?string $paymentNote, ?string $paidOn): Booking
+    {
+        $booking = DB::transaction(function () use ($space, $input, $customer, $staff, $settlement) {
+            Space::whereKey($space->id)->lockForUpdate()->first();
+            $quote = $this->quote($space->fresh(), $input, $customer);
+            if ($settlement === 'pending' && $quote['total'] > 0 && $quote['starts_at']->isPast()) {
+                throw ValidationException::withMessages(['settlement' => 'This booking has already started, so record how it was paid or mark it complimentary.']);
+            }
+
+            $this->spendPassCredits($quote);
+
+            $complimentary = $settlement === 'complimentary' && $quote['total'] > 0;
+            if ($complimentary) {
+                $quote['discount'] = $quote['subtotal'] + $quote['addons_total'];
+                $quote['discount_label'] = $quote['discount_label'] ? "{$quote['discount_label']} + complimentary" : 'Complimentary';
+                $quote['total'] = 0;
+            }
+            $status = $quote['total'] === 0 ? BookingStatus::Confirmed : BookingStatus::Held;
+
+            $booking = $this->persist($space, $quote, $customer, $status, [
+                'created_by' => $staff->id,
+                'paid_via' => $status === BookingStatus::Confirmed ? ($quote['pass'] && ! $complimentary ? 'pass' : 'free') : null,
+                'hold_expires_at' => $status === BookingStatus::Held ? now()->addHours(self::APPROVED_HOLD_HOURS) : null,
+                'notes' => $input['notes'] ?? null,
+            ]);
+            if ($status === BookingStatus::Held) {
+                $this->raiseInvoice($booking, $quote['lines']);
+            }
+
+            return $booking;
+        });
+
+        $booking->load(['user', 'invoice']);
+        if ($booking->status === BookingStatus::Confirmed) {
+            $this->announceConfirmed($booking);
+        } elseif ($settlement === 'pending') {
+            $booking->user->notify(new BookingNotification(EmailTemplateKey::BookingAwaitingPayment, $booking, [
+                'hold_expires' => $booking->hold_expires_at->timezone((string) config('app.display_timezone'))->format('j M Y, g:ia'),
+            ]));
+        } else {
+            // Confirms the booking (and tells the customer) through the InvoicePaid listener, as any payment does.
+            $this->payments->recordReceivedPayment($booking->invoice, $staff, $settlement, $paymentNote, null, null, $paidOn);
+        }
+
+        $booking->refresh();
+        if ($booking->status === BookingStatus::Confirmed && $booking->ends_at->isPast()) {
+            $booking->update(['status' => BookingStatus::Completed]);
+        }
+
+        return $booking;
+    }
+
+    /**
+     * @param  array<string, mixed>  $quote
+     */
+    private function spendPassCredits(array $quote): void
+    {
+        if (! $quote['pass']) {
+            return;
+        }
+        $pass = CustomerPass::whereKey($quote['pass']->id)->lockForUpdate()->firstOrFail();
+        abort_if($pass->creditsLeft() < $quote['pass_credits'], 422, 'Your pass no longer has enough credits for this booking.');
+        $pass->increment('credits_used', $quote['pass_credits']);
+    }
+
+    /**
+     * Saves a priced booking with its extras and seats.
+     *
+     * @param  array<string, mixed>  $quote
+     * @param  array<string, mixed>  $attributes  status-specific fields: paid_via, hold_expires_at, notes, created_by
+     */
+    private function persist(Space $space, array $quote, User $customer, BookingStatus $status, array $attributes): Booking
+    {
+        $policy = $quote['space']->cancellationPolicy;
+        $confirmed = $status === BookingStatus::Confirmed;
+
+        $booking = Booking::create($attributes + [
+            'user_id' => $customer->id,
+            'space_id' => $space->id,
+            'customer_pass_id' => $quote['pass']?->id,
+            'status' => $status,
+            'starts_at' => $quote['starts_at'],
+            'ends_at' => $quote['ends_at'],
+            'rate_unit' => $quote['rate_unit'],
+            'quantity' => $quote['quantity'],
+            'seats' => $quote['seats'],
+            'subtotal' => $quote['subtotal'],
+            'addons_total' => $quote['addons_total'],
+            'discount' => $quote['discount'],
+            'discount_label' => $quote['discount_label'],
+            'total' => $quote['total'],
+            'pass_credits_used' => $quote['pass_credits'],
+            'check_in_code' => $confirmed ? Booking::newCheckInCode() : null,
+            'confirmed_at' => $confirmed ? now() : null,
+            'manage_token' => Str::random(40),
+            'space_name' => $quote['space']->name,
+            'location_name' => $quote['space']->location->name,
+            'policy_snapshot' => $policy ? ['name' => $policy->name, 'rules' => $policy->rules, 'summary' => $policy->summary()] : null,
+        ]);
+        foreach ($quote['addons'] as $addon) {
+            $booking->addons()->create($addon);
+        }
+        $this->seatPlanner->assign($booking, $quote['space'], $quote['seat_ids']);
+
+        return $booking;
     }
 
     /**
@@ -451,6 +572,81 @@ class BookingService
         $booking->update(['status' => BookingStatus::CheckedIn, 'checked_in_at' => now(), 'checked_in_by' => $staff->id, 'checked_in_via' => 'desk']);
 
         return $booking;
+    }
+
+    /**
+     * Front desk: a pass holder walked in without booking. Books them a desk for the rest of today
+     * on that pass and checks them in. If they already booked today, that booking is checked in
+     * instead (or reported as already checked in). Shared spaces (hot desks) are tried before private rooms.
+     */
+    public function checkInWithPass(CustomerPass $pass, User $staff): Booking
+    {
+        abort_unless($pass->status === CustomerPass::ACTIVE, 422, "{$pass->name} isn't active, so it can't be used yet.");
+        abort_if($pass->ends_at?->isPast(), 422, "{$pass->name} ended on ".$pass->ends_at?->timezone((string) config('app.display_timezone'))->format('j M').'.');
+        $customer = $pass->user()->firstOrFail();
+
+        $spaces = Space::query()
+            ->where('is_active', true)
+            ->where('requires_approval', false)
+            ->whereIn('space_type_id', $pass->space_type_ids ?? [])
+            ->when($pass->location_id, fn ($query) => $query->where('location_id', $pass->location_id))
+            ->whereHas('rates', fn ($rates) => $rates->where('unit', 'day')->where('is_active', true))
+            ->with(['location', 'type'])
+            ->orderBy('id')
+            ->get()
+            ->sortByDesc(fn (Space $space) => $space->isShared())
+            ->values();
+        abort_if($spaces->isEmpty(), 422, "{$pass->name} doesn't cover any space that can be booked by the day.");
+
+        $booked = Booking::query()
+            ->where('user_id', $customer->id)
+            // Already checked in today: checkIn says so instead of spending another visit.
+            ->whereIn('status', [BookingStatus::Confirmed->value, BookingStatus::CheckedIn->value])
+            ->whereIn('space_id', $spaces->pluck('id'))
+            ->where('starts_at', '<=', now()->addHours(2))
+            ->where('ends_at', '>', now())
+            ->orderBy('starts_at')
+            ->first();
+        if ($booked) {
+            return $this->checkIn($booked, $staff);
+        }
+
+        $problem = null;
+        foreach ($spaces as $space) {
+            $local = now()->toImmutable()->setTimezone($this->availability->timezone($space))->startOfMinute();
+            $local = $local->subMinutes($local->minute % Availability::SLOT_MINUTES);
+            $opening = $this->availability->hoursFor($space, $local->startOfDay());
+            $input = [
+                'date' => $local->toDateString(),
+                // Before opening the day starts at opening time; otherwise it starts now.
+                'start_time' => $opening && $local->format('H:i') > $opening['opens'] ? $local->format('H:i') : null,
+                'rate_unit' => 'day',
+                'quantity' => 1,
+                'seats' => 1,
+                'use_pass' => true,
+                'pass_id' => $pass->id,
+                'walk_in' => true,
+                'notes' => "Walk-in on {$pass->name}, checked in at the front desk by {$staff->name}.",
+            ];
+
+            try {
+                $quote = $this->quote($space, $input, $customer);
+            } catch (ValidationException $exception) {
+                $problem = $exception;
+
+                continue;
+            }
+            if (! $quote['pass']) {
+                $left = $pass->creditsLeft();
+                $problem = ValidationException::withMessages(['pass' => "{$pass->name} doesn't have enough left for today ({$left} ".($pass->credit_type === 'hours' ? 'hours' : 'visits').' left).']);
+
+                continue;
+            }
+
+            return $this->checkIn($this->create($space, $input, $customer), $staff);
+        }
+
+        throw $problem;
     }
 
     /**
@@ -691,9 +887,10 @@ class BookingService
     /**
      * @param  array{days: int, hours: int}  $credits
      */
-    private function usablePass(User $customer, Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, array $credits): ?CustomerPass
+    private function usablePass(User $customer, Space $space, CarbonImmutable $startsAt, CarbonImmutable $endsAt, array $credits, ?int $passId = null): ?CustomerPass
     {
         return $customer->passes()
+            ->when($passId, fn ($query) => $query->whereKey($passId))
             ->where('status', CustomerPass::ACTIVE)
             ->where('ends_at', '>=', $endsAt)
             ->where('starts_at', '<=', $startsAt)

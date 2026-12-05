@@ -489,6 +489,54 @@ class BookingTest extends TestCase
         $this->assertSame(0, $pass->fresh()->credits_used);
     }
 
+    public function test_front_desk_checks_in_a_walk_in_on_their_pass(): void
+    {
+        Notification::fake();
+        $this->travelTo('2026-11-02 10:07:00'); // 11:07am in Uyo.
+        $this->desk->update(['min_notice_minutes' => 60]);
+        $this->desk->rates()->create(['unit' => 'day', 'price' => 400_000, 'is_active' => true]);
+        $frontDesk = User::factory()->staff()->create()->assignRole(Role::FrontDesk->value);
+        $member = User::factory()->create(['name' => 'Blessing Udo', 'phone' => '08031112222']);
+        $pass = CustomerPass::factory()->for($member)->create(['name' => '12 days a month', 'space_type_ids' => [$this->desk->space_type_id], 'credits' => 12]);
+
+        $this->signIn($member)->getJson('/api/v1/admin/bookings/pass-holders?search=Blessing')->assertForbidden();
+        $this->signIn($frontDesk)->getJson('/api/v1/admin/bookings/pass-holders?search=0803 111 2222')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $pass->id)
+            ->assertJsonPath('data.0.credits_left', 12)
+            ->assertJsonPath('data.0.customer.name', 'Blessing Udo');
+
+        // The desk's hour of notice doesn't apply to someone already at reception.
+        $this->signIn($frontDesk)->postJson("/api/v1/admin/bookings/pass-check-in/{$pass->id}")
+            ->assertSuccessful()
+            ->assertJsonPath('data.status', 'checked_in')
+            ->assertJsonPath('data.total', 0)
+            ->assertJsonPath('data.paid_via', 'pass');
+        $booking = Booking::sole();
+        $this->assertSame('2026-11-02 10:00:00', $booking->starts_at->utc()->toDateTimeString());
+        $this->assertSame($this->desk->id, $booking->space_id);
+        $this->assertSame(1, $pass->fresh()->credits_used);
+
+        // Tapping it again doesn't spend another visit.
+        $this->signIn($frontDesk)->postJson("/api/v1/admin/bookings/pass-check-in/{$pass->id}")
+            ->assertUnprocessable()
+            ->assertJsonPath('message', fn (string $message) => str_starts_with($message, 'Already checked in'));
+        $this->assertSame(1, $pass->fresh()->credits_used);
+    }
+
+    public function test_a_used_up_pass_cannot_check_anyone_in(): void
+    {
+        $this->travelTo('2026-11-02 10:07:00');
+        $this->desk->rates()->create(['unit' => 'day', 'price' => 400_000, 'is_active' => true]);
+        $frontDesk = User::factory()->staff()->create()->assignRole(Role::FrontDesk->value);
+        $pass = CustomerPass::factory()->create(['space_type_ids' => [$this->desk->space_type_id], 'credits' => 3, 'credits_used' => 3]);
+
+        $this->signIn($frontDesk)->postJson("/api/v1/admin/bookings/pass-check-in/{$pass->id}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['pass']);
+        $this->assertSame(0, Booking::count());
+    }
+
     public function test_front_desk_checks_people_in_by_their_code(): void
     {
         $frontDesk = User::factory()->staff()->create()->assignRole(Role::FrontDesk->value);

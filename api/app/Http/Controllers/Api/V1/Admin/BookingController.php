@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
+use App\Models\CustomerPass;
 use App\Models\Location;
 use App\Models\Payment;
 use App\Models\Space;
@@ -15,6 +16,7 @@ use App\Uploads\UploadLimit;
 use App\Workspace\BookingService;
 use App\Workspace\SeatPlanner;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -331,6 +333,49 @@ class BookingController extends Controller
         abort_unless($booking, 404, 'No booking has that code. Check it and try again.');
 
         return $this->checkIn($request, $booking);
+    }
+
+    /**
+     * Front desk: customers with an active pass, found by name, email or phone, for walk-ins.
+     */
+    public function passHolders(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['search' => ['required', 'string', 'min:2', 'max:100']]);
+        $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($validated['search'])).'%';
+        $digits = preg_replace('/\D/', '', $validated['search']);
+
+        $passes = CustomerPass::query()
+            ->where('status', CustomerPass::ACTIVE)
+            ->where('ends_at', '>', now())
+            ->whereHas('user', fn (Builder $user) => $user
+                ->where(fn (Builder $match) => $match
+                    ->where('name', 'like', $term)
+                    ->orWhere('email', 'like', $term)
+                    ->when(strlen($digits) >= 4, fn (Builder $phone) => $phone->orWhere('phone', 'like', '%'.substr($digits, -10).'%'))))
+            ->with('user:id,name,email,phone')
+            ->orderBy('ends_at')
+            ->limit(10)
+            ->get();
+
+        return response()->json(['data' => $passes->map(fn (CustomerPass $pass) => [
+            'id' => $pass->id,
+            'name' => $pass->name,
+            'credit_type' => $pass->credit_type,
+            'credits' => $pass->credits,
+            'credits_left' => $pass->creditsLeft(),
+            'ends_at' => $pass->ends_at?->toIso8601String(),
+            'customer' => ['id' => $pass->user->id, 'name' => $pass->user->name, 'email' => $pass->user->email, 'phone' => $pass->user->phone],
+        ])->values()]);
+    }
+
+    /**
+     * Front desk: book today on the customer's pass and check them in, in one step.
+     */
+    public function checkInWithPass(Request $request, CustomerPass $pass): BookingResource
+    {
+        $booking = $this->bookings->checkInWithPass($pass, $request->user());
+
+        return new BookingResource($booking->load(['user', 'space.location', 'assignedSeats']));
     }
 
     public function cancel(Request $request, Booking $booking): BookingResource

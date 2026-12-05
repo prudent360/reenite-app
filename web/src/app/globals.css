@@ -240,6 +240,18 @@ body {
   color: var(--foreground);
 }
 
+/*
+ * A grid with no column count (phones, before sm:/lg:/xl:grid-cols-* kick in) gets one column
+ * that can shrink to the screen. Left alone, that column is as wide as its widest content (a
+ * table, a long reference), which pushes the whole page sideways on mobile. Any grid-cols-*
+ * class still wins, since utilities come after the base layer.
+ */
+@layer base {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 h1,
 h2,
 h3,

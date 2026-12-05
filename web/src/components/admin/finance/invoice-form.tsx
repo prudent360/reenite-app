@@ -126,7 +126,7 @@ export function InvoiceForm({ services }: { services: Service[] }) {
                 aria-label="Add a service from the catalogue"
                 value=""
                 onChange={(event) => addService(event.target.value)}
-                className="h-9 rounded-lg border border-border bg-surface px-2.5 text-sm text-foreground"
+                className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2.5 text-sm text-foreground sm:w-auto sm:max-w-xs"
               >
                 <option value="">+ Add from catalogue…</option>
                 {services.map((service) => (
