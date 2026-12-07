@@ -128,7 +128,7 @@ async function Workspace({ reference }: { reference: string }) {
               {(order.answers ?? []).map((answer) => (
                 <div key={answer.key} className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[220px_1fr]">
                   <dt className="text-muted">{answer.label}</dt>
-                  <dd><AnswerValue answer={answer} fileHref={fileHref} /></dd>
+                  <dd data-private><AnswerValue answer={answer} fileHref={fileHref} /></dd>
                 </div>
               ))}
             </dl>
@@ -152,7 +152,7 @@ async function Workspace({ reference }: { reference: string }) {
             <div className="flex items-center gap-3">
               <Avatar name={order.customer?.name ?? "Customer"} />
               <div className="min-w-0">
-                <p className="truncate font-semibold text-foreground">{order.customer?.name}</p>
+                <p className="truncate font-semibold text-foreground" data-private>{order.customer?.name}</p>
                 <p className="text-xs text-muted">Ordered {formatDate(order.created_at)}</p>
               </div>
             </div>

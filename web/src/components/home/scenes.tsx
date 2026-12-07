@@ -22,7 +22,7 @@ import { FloatBadge, MiniBar, MockWindow } from "./mock";
 
 export const howItWorksSteps = [
   { title: "Choose a service", body: "Pick what your business needs, from CAC registration to tax clearance or a website. Every price is shown upfront." },
-  { title: "Pay securely", body: "Pay online by card, bank transfer or USSD. Government fees are listed separately, with no hidden charges." },
+  { title: "Pay securely", body: "Pay online by card, bank transfer or USSD. One clear price, with no hidden charges." },
   { title: "Our legal experts file", body: "Upload your documents once. Our legal experts file with CAC, FIRS and the state tax office, and update you at every step." },
   { title: "Receive & stay compliant", body: "Download your certificates from your secure vault, and get reminders before every annual return and tax deadline." },
 ];
@@ -64,12 +64,8 @@ export const howItWorksScenes = [
     <MockWindow title="Checkout">
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between">
-          <dt className="text-muted">Reenite service fee</dt>
-          <dd className="font-medium text-foreground">₦80,000</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-muted">Government fees (CAC)</dt>
-          <dd className="font-medium text-foreground">₦25,000</dd>
+          <dt className="text-muted">Business name registration</dt>
+          <dd className="font-medium text-foreground">₦105,000</dd>
         </div>
         <div className="flex justify-between border-t border-border pt-2">
           <dt className="font-semibold text-foreground">Total</dt>

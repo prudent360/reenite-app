@@ -116,8 +116,9 @@ export type Service = {
   slug: string;
   summary: string;
   description: string | null;
-  service_fee: number;
-  government_fee: number;
+  /** The split of total_fee: only admin screens get these. Customers see total_fee alone. */
+  service_fee?: number;
+  government_fee?: number;
   total_fee: number;
   turnaround_days: number | null;
   requires_business: boolean;

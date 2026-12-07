@@ -148,7 +148,7 @@ async function Finance({ searchParams }: { searchParams: PageProps<"/admin/finan
                       <p className="text-xs text-muted">{payment.invoice?.number}</p>
                     </td>
                     <td className="px-5 py-3.5">
-                      <p className="font-medium text-foreground">{payment.customer?.name}</p>
+                      <p className="font-medium text-foreground" data-private>{payment.customer?.name}</p>
                       <p className="text-xs text-muted">{payment.customer?.email}</p>
                     </td>
                     <td className="px-5 py-3.5 text-muted">

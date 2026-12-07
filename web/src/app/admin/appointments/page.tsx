@@ -126,7 +126,7 @@ async function AppointmentsView({ tab, search }: { tab: Tab; search: string }) {
                 <Link href={`/admin/appointments/${appointment.reference}`} className="flex items-center gap-4 px-5 py-4 hover:bg-surface-muted/50 sm:px-6">
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-foreground">{appointment.client?.name ?? "Client"}</span>
+                      <span className="font-semibold text-foreground" data-private>{appointment.client?.name ?? "Client"}</span>
                       <span className="text-sm text-muted">{appointment.title}</span>
                       <Badge tone={appointmentTone(appointment)}>
                         {appointment.status === "scheduled" && appointment.response && new Date(appointment.ends_at) > new Date() ? responseLabels[appointment.response] : appointment.status_label}

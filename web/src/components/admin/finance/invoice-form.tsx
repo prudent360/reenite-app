@@ -75,7 +75,7 @@ export function InvoiceForm({ services }: { services: Service[] }) {
                   <UserRound className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-foreground">{customer.name}</p>
+                  <p className="font-semibold text-foreground" data-private>{customer.name}</p>
                   <p className="text-sm text-muted">{customer.email}</p>
                 </div>
                 <Button variant="ghost" size="icon" className="size-9" onClick={() => setCustomer(null)} aria-label="Change customer">

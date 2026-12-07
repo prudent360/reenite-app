@@ -85,7 +85,7 @@ async function InvoiceTable({ searchParams }: { searchParams: PageProps<"/admin/
                     </Link>
                   </td>
                   <td className="px-5 py-3.5">
-                    <p className="font-medium text-foreground">{invoice.customer?.name}</p>
+                    <p className="font-medium text-foreground" data-private>{invoice.customer?.name}</p>
                     <p className="text-xs text-muted">{invoice.customer?.email}</p>
                   </td>
                   <td className="px-5 py-3.5 text-muted">{formatDate(invoice.created_at)}</td>

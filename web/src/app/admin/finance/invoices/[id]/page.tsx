@@ -12,6 +12,7 @@ import { ApiError, api } from "@/lib/api";
 import { requireStaff } from "@/lib/session";
 import type { Invoice } from "@/lib/types";
 import { formatDateTime, formatNaira } from "@/lib/utils";
+import { Private } from "@/components/ui/private";
 
 export default function AdminInvoicePage({ params, searchParams }: PageProps<"/admin/finance/invoices/[id]">) {
   return (
@@ -42,7 +43,7 @@ async function InvoiceDetail({ params, searchParams }: Pick<PageProps<"/admin/fi
       <title>{`${invoice.number} | Reenite Admin`}</title>
       {query.created && (
         <Alert tone="success" icon={PartyPopper} title="Invoice created" className="mb-6">
-          {invoice.customer?.name} can pay it from their Billing page.
+          <Private>{invoice.customer?.name}</Private> can pay it from their Billing page.
         </Alert>
       )}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
@@ -54,7 +55,7 @@ async function InvoiceDetail({ params, searchParams }: Pick<PageProps<"/admin/fi
                 <UserRound className="size-5" />
               </span>
               <div className="min-w-0">
-                <p className="font-semibold text-foreground">{invoice.customer?.name}</p>
+                <p className="font-semibold text-foreground" data-private>{invoice.customer?.name}</p>
                 <p className="truncate text-sm text-muted">{invoice.customer?.email}</p>
               </div>
             </div>

@@ -762,7 +762,7 @@ function PopularServices({ catalogue }: { catalogue: Catalogue | null }) {
     <section className="border-t border-border bg-background">
       <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <SectionHeading align="left" title="Clear prices. Real turnaround times." body="What you see is what you pay, government fees included." />
+          <SectionHeading align="left" title="Clear prices. Real turnaround times." body="What you see is what you pay, with nothing added at checkout." />
           <Link href="/services" className="inline-flex shrink-0 items-center gap-2 font-semibold text-brand-600 hover:underline">
             View all services <ArrowRight className="size-4" />
           </Link>
@@ -1226,8 +1226,8 @@ const faqs = [
     a: "No. You order, upload documents and pay online, and we file on your behalf. You're welcome to drop by the space at 162 Oron Road, Uyo if you'd rather talk in person.",
   },
   {
-    q: "What's the difference between the service fee and government fees?",
-    a: "Government fees are what agencies like CAC charge, and we pay them on your behalf. The service fee is what Reenite charges for doing the work. Both are shown before you pay.",
+    q: "Are there any extra charges on top of the price?",
+    a: "No. The price on each service is everything you pay, including what agencies like CAC charge, which we pay on your behalf.",
   },
   {
     q: "How long does registration take?",

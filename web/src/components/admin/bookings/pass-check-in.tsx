@@ -83,7 +83,7 @@ export function PassCheckIn() {
           {shown.map((pass) => (
             <li key={pass.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="truncate font-semibold text-foreground">{pass.customer.name}</p>
+                <p className="truncate font-semibold text-foreground" data-private>{pass.customer.name}</p>
                 <p className="truncate text-sm text-muted">{[pass.customer.phone, pass.customer.email].filter(Boolean).join(" · ")}</p>
                 <p className="mt-0.5 text-sm text-foreground">
                   {pass.name}: {pass.credits_left} of {pass.credits} {pass.credit_type === "hours" ? "hours" : "visits"} left
@@ -100,7 +100,7 @@ export function PassCheckIn() {
 
       {result && (
         <Alert tone={result.ok ? "success" : "danger"} icon={result.ok ? CircleCheck : AlertCircle} className="mt-4">
-          {result.message}
+          <span data-private>{result.message}</span>
         </Alert>
       )}
     </div>

@@ -61,7 +61,7 @@ async function Renewals() {
                 <Link href={`/admin/finance/invoices/${invoice.id}`} className="flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-surface-muted/50 sm:px-6">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-foreground">
-                      {invoice.number} <span className="font-normal text-muted">· {invoice.customer.name}</span>
+                      {invoice.number} <span className="font-normal text-muted" data-private>· {invoice.customer.name}</span>
                     </p>
                     <p className="text-sm text-muted">
                       Due {formatDate(invoice.due_at)} · {invoice.reminders_sent} reminder{invoice.reminders_sent === 1 ? "" : "s"} sent · {invoice.customer.email}
@@ -85,7 +85,7 @@ function RenewalList({ rows }: { rows: RenewalRow[] }) {
         <li key={`${row.kind}-${row.id}`} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-foreground">{row.customer.name}</span>
+              <span className="font-semibold text-foreground" data-private>{row.customer.name}</span>
               <span className="text-sm text-muted">
                 {row.name} {row.kind}
               </span>

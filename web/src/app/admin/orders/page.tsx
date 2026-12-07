@@ -171,7 +171,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/admin/orders"
                       <p className="font-mono text-xs text-muted">{order.reference}</p>
                     </td>
                     <td className="px-5 py-3.5">
-                      <p className="font-medium text-foreground">{order.customer?.name}</p>
+                      <p className="font-medium text-foreground" data-private>{order.customer?.name}</p>
                       <p className="text-xs text-muted">{order.customer?.email}</p>
                     </td>
                     <td className="px-5 py-3.5 text-muted">{order.officer?.name ?? "Unassigned"}</td>
@@ -197,7 +197,7 @@ function OrderCard({ order }: { order: Order }) {
         {order.is_overdue && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-danger"><AlarmClock className="size-3" /> Overdue</span>}
       </div>
       <p className="mt-1 font-semibold text-foreground">{order.service.name}</p>
-      <p className="truncate text-sm text-muted">{order.customer?.name}</p>
+      <p className="truncate text-sm text-muted" data-private>{order.customer?.name}</p>
       <div className="mt-3"><ProgressBar value={order.progress} /></div>
       <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
         <span className="truncate text-muted">{current?.name ?? order.status_label}</span>

@@ -31,7 +31,7 @@ export default async function ServicesPage() {
       <PageHero
         eyebrow="Services and prices"
         title="Everything your business needs to be official and visible"
-        body="Our legal experts handle every registration and tax filing for you. Every price below includes government fees, and we show them separately before you pay."
+        body="Our legal experts handle every registration and tax filing for you. Every price below is the full price, with nothing added at checkout."
         image={{ src: "/images/services-hero.jpg", alt: "A smiling Reenite team member working on a laptop in the Reenite workspace" }}
       >
         {categories.length > 0 && (
@@ -150,9 +150,7 @@ function ServiceRow({ service }: { service: Service }) {
         <div className="flex items-center justify-between gap-4 sm:justify-end">
           <div className="sm:text-right">
             <p className="font-display text-lg font-bold text-foreground">{formatNaira(service.total_fee)}</p>
-            <p className="text-xs text-muted">
-              {service.government_fee > 0 ? `incl. ${formatNaira(service.government_fee)} government fees` : "No government fees"}
-            </p>
+            <p className="text-xs text-muted">All included</p>
           </div>
           <ChevronRight className="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
         </div>

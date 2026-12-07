@@ -130,7 +130,7 @@ async function ServiceTable({ searchParams }: { searchParams: PageProps<"/admin/
                       <td className="whitespace-nowrap px-5 py-4 text-right">
                         <p className="font-semibold text-foreground">{formatNaira(service.total_fee)}</p>
                         <p className="text-xs text-muted">
-                          {service.government_fee > 0 ? `incl. ${formatNaira(service.government_fee)} gov.` : "No gov. fee"}
+                          {service.government_fee ? `incl. ${formatNaira(service.government_fee)} gov.` : "No gov. fee"}
                         </p>
                       </td>
                       <td className="px-5 py-4 text-muted">{service.turnaround_days ? `${service.turnaround_days} days` : "—"}</td>

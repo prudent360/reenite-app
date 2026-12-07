@@ -105,7 +105,7 @@ export function MessageThread({ order, viewer }: { order: Order; viewer: "custom
                     <Lock className="size-3" /> Internal note
                   </p>
                 )}
-                <p className="whitespace-pre-line">{message.body}</p>
+                <p className="whitespace-pre-line" data-private>{message.body}</p>
                 <p className={cn("mt-1 text-[11px]", mine && !message.is_internal ? "text-navy-200" : "text-muted")}>
                   {message.author} · {formatDateTime(message.created_at)}
                 </p>

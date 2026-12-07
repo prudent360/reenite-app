@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { requireStaff } from "@/lib/session";
 import type { ComplianceItem, Paginated } from "@/lib/types";
 import { cn, formatDate } from "@/lib/utils";
+import { Private } from "@/components/ui/private";
 
 export const metadata: Metadata = { title: "Compliance" };
 
@@ -102,18 +103,20 @@ async function ComplianceQueue({ filter, search }: { filter: Filter; search: str
                       <Badge tone={badge.tone}>{badge.label}</Badge>
                     </p>
                     <p className="mt-0.5 text-sm text-muted">
-                      <span className="font-medium text-foreground">{item.business?.name}</span>
+                      <span className="font-medium text-foreground" data-private>{item.business?.name}</span>
                       {owner && (
                         <>
                           {" · "}
-                          {owner.name} ({owner.email})
+                          <Private>
+                            {owner.name} ({owner.email})
+                          </Private>
                         </>
                       )}
                     </p>
                     <p className="text-sm text-muted">
                       Due {formatDate(item.due_on)}
                       {item.status === "open" && <span className={cn("font-medium", item.days_left < 0 ? "text-danger" : "text-warning")}> · {daysLeftLabel(item)}</span>}
-                      {item.note && <span> · {item.note}</span>}
+                      {item.note && <span data-private> · {item.note}</span>}
                     </p>
                   </div>
                   <ComplianceStaffActions item={item} />

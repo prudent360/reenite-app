@@ -70,11 +70,9 @@ class OrderService
                 'answers' => $clean,
             ]);
 
-            $items = [['description' => $service->name.' (service fee)', 'quantity' => 1, 'unit_amount' => $service->service_fee, 'service_id' => $service->id]];
-            if ($service->government_fee > 0) {
-                $items[] = ['description' => 'Government fees', 'quantity' => 1, 'unit_amount' => $service->government_fee, 'service_id' => $service->id];
-            }
-            $items = array_values(array_filter($items, fn (array $item) => $item['unit_amount'] > 0));
+            // Customers see one price: the government fee is folded into it, not listed separately.
+            $total = $service->totalFee();
+            $items = $total > 0 ? [['description' => $service->name, 'quantity' => 1, 'unit_amount' => $total, 'service_id' => $service->id]] : [];
 
             if ($items === []) {
                 // A free service: nothing to pay, so it starts straight away.

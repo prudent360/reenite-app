@@ -7,12 +7,13 @@ export function Avatar({ name, src, className }: { name: string; src?: string | 
 
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" className={cn("size-9 rounded-full object-cover", className)} />;
+    return <img src={src} alt="" data-private className={cn("size-9 rounded-full object-cover", className)} />;
   }
 
   return (
     <span
       aria-hidden
+      data-private
       className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold", color, className)}
     >
       {initials(name)}

@@ -111,14 +111,14 @@ async function ConsultationsView({ tab, search }: { tab: Tab; search: string }) 
                 <Link href={`/admin/consultations/${consultation.reference}`} className="flex items-center gap-4 px-5 py-4 hover:bg-surface-muted/50 sm:px-6">
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-foreground">{consultation.customer?.name ?? "Customer"}</span>
+                      <span className="font-semibold text-foreground" data-private>{consultation.customer?.name ?? "Customer"}</span>
                       <span className="text-sm text-muted">{consultation.name}</span>
                       <Badge tone={consultationTones[consultation.status]}>{consultation.status_label}</Badge>
                     </p>
                     <p className="mt-0.5 text-sm text-muted">
                       {formatConsultationWhen(consultation)} · {consultation.mode_label} · {consultation.officer ? consultation.officer.name : <span className="font-medium text-warning">No officer yet</span>}
                     </p>
-                    <p className="truncate text-sm text-muted">{consultation.topic}</p>
+                    <p className="truncate text-sm text-muted" data-private>{consultation.topic}</p>
                   </div>
                   <span className="hidden font-mono text-sm text-muted sm:block">{consultation.reference}</span>
                   <ChevronRight className="size-4 shrink-0 text-muted" />

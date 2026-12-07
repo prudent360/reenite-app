@@ -64,7 +64,7 @@ export function SelfCheckInControls({ settings }: { settings: SelfCheckInSetting
       <p className="break-all font-mono text-xs text-muted">{settings.url}</p>
       {result?.message && (
         <Alert tone={result.ok ? "success" : "danger"} icon={result.ok ? CircleCheck : AlertCircle}>
-          {result.message}
+          <span data-private>{result.message}</span>
         </Alert>
       )}
     </div>

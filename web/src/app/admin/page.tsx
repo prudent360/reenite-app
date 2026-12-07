@@ -158,7 +158,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
                 <li key={customer.id} className="flex items-center gap-3 px-5 py-4 sm:px-7">
                   <Avatar name={customer.name} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-foreground">{customer.name}</p>
+                    <p className="truncate font-semibold text-foreground" data-private>{customer.name}</p>
                     <p className="truncate text-sm text-muted">{customer.email}</p>
                   </div>
                   <div className="text-right">

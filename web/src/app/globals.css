@@ -260,6 +260,20 @@ h4 {
   letter-spacing: -0.02em;
 }
 
+/*
+ * Admin privacy mode (see lib/privacy.ts): customer details are blurred for screen recordings.
+ * Hovering never reveals them, so a stray mouse movement can't leak anything.
+ */
+html[data-privacy="on"] [data-private]:not([data-private="amount"]),
+html[data-privacy="on"]:not([data-privacy-amounts="show"]) [data-private="amount"],
+html[data-privacy="on"] a[href^="mailto:"],
+html[data-privacy="on"] a[href^="tel:"],
+html[data-privacy="on"] input[type="email"],
+html[data-privacy="on"] input[type="tel"] {
+  filter: blur(0.42em);
+  user-select: none;
+}
+
 ::selection {
   background: var(--orange-100);
   color: var(--navy-900);

@@ -13,6 +13,7 @@ import { ApiError, api } from "@/lib/api";
 import { requireStaff } from "@/lib/session";
 import type { MailItem, Mailbox } from "@/lib/types";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { Private } from "@/components/ui/private";
 
 export const metadata: Metadata = { title: "Mailbox" };
 
@@ -49,7 +50,7 @@ async function MailboxDetail({ id }: { id: string }) {
       <Link href="/admin/mail?view=mailboxes" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground">
         <ArrowLeft className="size-4" /> Mailboxes
       </Link>
-      <PageHeader title={`${mailbox.number} · ${mailbox.business_name}`} description={`${mailbox.customer?.name ?? ""} · ${mailbox.customer?.email ?? ""}${mailbox.customer?.phone ? ` · ${mailbox.customer.phone}` : ""}`} />
+      <PageHeader title={<>{mailbox.number} · <Private>{mailbox.business_name}</Private></>} description={<Private>{`${mailbox.customer?.name ?? ""} · ${mailbox.customer?.email ?? ""}${mailbox.customer?.phone ? ` · ${mailbox.customer.phone}` : ""}`}</Private>} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start">
         <div className="space-y-6">
@@ -68,7 +69,7 @@ async function MailboxDetail({ id }: { id: string }) {
                 {mailbox.membership && <p className="text-muted">Via {mailbox.membership.name} membership</p>}
               </div>
             </div>
-            {mailbox.notes && <p className="mt-4 rounded-lg bg-surface-muted px-3 py-2 text-sm text-foreground">{mailbox.notes}</p>}
+            {mailbox.notes && <p className="mt-4 rounded-lg bg-surface-muted px-3 py-2 text-sm text-foreground" data-private>{mailbox.notes}</p>}
           </Card>
 
           <Card className="overflow-hidden">

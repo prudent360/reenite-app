@@ -74,15 +74,7 @@ export function OrderForm({ service }: { service: Service }) {
         <div className="space-y-4 p-5">
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <dt className="text-muted">Service fee</dt>
-              <dd className="font-medium text-foreground">{formatNaira(service.service_fee)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted">Government fees</dt>
-              <dd className="font-medium text-foreground">{service.government_fee ? formatNaira(service.government_fee) : "None"}</dd>
-            </div>
-            <div className="flex justify-between border-t border-border pt-2">
-              <dt className="font-semibold text-foreground">Total</dt>
+              <dt className="font-semibold text-foreground">Service fee</dt>
               <dd className="font-display text-xl font-extrabold text-foreground">{formatNaira(service.total_fee)}</dd>
             </div>
           </dl>

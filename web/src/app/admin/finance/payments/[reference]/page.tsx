@@ -11,6 +11,7 @@ import { ApiError, api } from "@/lib/api";
 import { can, requireStaff } from "@/lib/session";
 import type { Payment } from "@/lib/types";
 import { formatDate, formatDateTime, formatNaira } from "@/lib/utils";
+import { Private } from "@/components/ui/private";
 
 export default function AdminPaymentPage({ params }: PageProps<"/admin/finance/payments/[reference]">) {
   return (
@@ -41,7 +42,7 @@ async function PaymentDetail({ reference }: { reference: string }) {
     ["Reference", <span key="r" className="font-mono">{payment.reference}</span>],
     ["Receipt", payment.receipt_number ?? "—"],
     ["Invoice", payment.invoice ? <Link key="i" href={`/admin/finance/invoices/${payment.invoice.id}`} className="font-semibold text-brand-600 hover:underline">{payment.invoice.number}</Link> : "—"],
-    ["Customer", payment.customer ? `${payment.customer.name} · ${payment.customer.email}` : "—"],
+    ["Customer", payment.customer ? <Private key="c">{`${payment.customer.name} · ${payment.customer.email}`}</Private> : "—"],
     ["Method", <span key="m">{payment.gateway_label}{payment.channel && payment.channel !== "bank_transfer" ? ` (${payment.channel})` : ""} {payment.mode === "test" && payment.gateway !== "bank_transfer" && <Badge tone="warning">Test mode</Badge>}</span>],
     ["Created", formatDateTime(payment.created_at)],
     ["Paid", formatDateTime(payment.paid_at)],

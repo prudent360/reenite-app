@@ -16,6 +16,7 @@ import { formatWhen } from "@/lib/booking-format";
 import { can, requireStaff } from "@/lib/session";
 import type { Booking } from "@/lib/types";
 import { formatDateTime, formatNaira } from "@/lib/utils";
+import { Private } from "@/components/ui/private";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -56,12 +57,12 @@ async function Detail({ reference }: { reference: string }) {
     ["Checked in", booking.checked_in_at ? `${formatDateTime(booking.checked_in_at)}${booking.checked_in_via === "self" ? " (checked themselves in)" : booking.checked_in_by ? ` by ${booking.checked_in_by}` : ""}` : "Not yet"],
     ["Paid with", booking.paid_via ? { online: "Online payment", bank_transfer: "Bank transfer", desk: "Cash or POS at the desk", pass: "Pass credits", free: "No charge", coupon: "Discount code (nothing to pay)" }[booking.paid_via] : "Not paid yet"],
     ...(booking.created_by ? [["Added by", `${booking.created_by} on ${formatDateTime(booking.created_at ?? booking.starts_at)}`] as [string, ReactNode]] : []),
-    ["Notes", booking.notes ?? "None"],
+    ["Notes", booking.notes ? <Private key="notes">{booking.notes}</Private> : "None"],
   ];
 
   return (
     <>
-      <PageHeader title={`${booking.space_name} · ${booking.customer?.name ?? "Customer"}`} description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{booking.reference}</span><BookingStatusBadge booking={booking} /></span>} />
+      <PageHeader title={<>{booking.space_name} · <Private>{booking.customer?.name ?? "Customer"}</Private></>} description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{booking.reference}</span><BookingStatusBadge booking={booking} /></span>} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <Card>
@@ -77,7 +78,7 @@ async function Detail({ reference }: { reference: string }) {
                 <div className="grid grid-cols-[140px_1fr] gap-4 px-5 py-3 text-sm sm:px-6">
                   <dt className="text-muted">Cancelled</dt>
                   <dd className="text-foreground">
-                    {formatDateTime(booking.cancelled_at)}: {booking.cancel_reason}
+                    {formatDateTime(booking.cancelled_at)}: <Private>{booking.cancel_reason}</Private>
                     {booking.refund_amount > 0 && <span className="block text-success">Refund {formatNaira(booking.refund_amount)}</span>}
                   </dd>
                 </div>
@@ -123,7 +124,7 @@ async function Detail({ reference }: { reference: string }) {
             <CardHeader title="Customer" />
             <div className="space-y-1 p-5 text-sm sm:p-6">
               <p className="font-semibold text-foreground">
-                {booking.customer?.name} {booking.customer?.is_guest && <span className="text-xs font-normal text-muted">(guest, no account yet)</span>}
+                <Private>{booking.customer?.name}</Private> {booking.customer?.is_guest && <span className="text-xs font-normal text-muted">(guest, no account yet)</span>}
               </p>
               <p className="text-muted">{booking.customer?.email}</p>
               {booking.customer?.phone && <p className="text-muted">{booking.customer.phone}</p>}

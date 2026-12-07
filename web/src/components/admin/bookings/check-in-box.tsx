@@ -62,7 +62,7 @@ export function CheckInBox({ initialCode = "" }: { initialCode?: string }) {
       {scanning && <CheckInScanner onClose={() => setScanning(false)} />}
       {result && (
         <Alert tone={result.ok ? "success" : "danger"} icon={result.ok ? CircleCheck : AlertCircle} className="mt-4">
-          {result.message}
+          <span data-private>{result.message}</span>
         </Alert>
       )}
       <PassCheckIn />

@@ -69,7 +69,7 @@ class OrderingTest extends TestCase
         $this->assertSame(0, Order::count());
     }
 
-    public function test_order_creates_an_invoice_with_fees_split_out_and_snapshots_the_form(): void
+    public function test_order_creates_an_invoice_with_one_all_in_price_and_snapshots_the_form(): void
     {
         $response = $this->order(['unexpected' => 'ignored'])->assertCreated()
             ->assertJsonPath('data.status', 'awaiting_payment')
@@ -81,8 +81,8 @@ class OrderingTest extends TestCase
         $order = Order::firstWhere('reference', $response->json('data.reference'));
         $this->assertMatchesRegularExpression('/^RN-\d{4}-\d{6}$/', $order->reference);
         $this->assertArrayNotHasKey('unexpected', $order->answers);
-        $this->assertSame([$this->service->name.' (service fee)', 'Government fees'], $order->invoice->items->pluck('description')->all());
-        $this->assertSame([8_000_000, 2_500_000], $order->invoice->items->pluck('amount')->all());
+        $this->assertSame([$this->service->name], $order->invoice->items->pluck('description')->all());
+        $this->assertSame($this->service->totalFee(), $order->invoice->items->sole()->unit_amount);
         $this->assertTrue($order->invoice->source->is($order));
 
         // Later catalogue edits don't change the order.

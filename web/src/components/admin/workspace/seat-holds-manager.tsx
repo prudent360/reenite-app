@@ -128,7 +128,7 @@ export function SeatHoldsManager({ page }: { page: SeatHoldsPage }) {
               {customer ? (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
                   <span className="min-w-0 text-sm">
-                    <span className="block truncate font-semibold text-foreground">{customer.name}</span>
+                    <span className="block truncate font-semibold text-foreground" data-private>{customer.name}</span>
                     <span className="block truncate text-muted">{customer.email}</span>
                   </span>
                   <button type="button" onClick={() => setCustomer(null)} className="rounded-lg p-1 text-muted hover:bg-surface-muted" aria-label="Choose someone else">
@@ -195,11 +195,11 @@ export function SeatHoldsManager({ page }: { page: SeatHoldsPage }) {
               <li key={hold.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <div className="min-w-0">
                   <p className="font-semibold text-foreground">
-                    {hold.seat.label} <span className="font-normal text-muted">· {hold.customer?.name ?? hold.note}</span>
+                    {hold.seat.label} <span className="font-normal text-muted" data-private>· {hold.customer?.name ?? hold.note}</span>
                   </p>
                   <p className="text-sm text-muted">
                     {formatDate(hold.starts_on)} {hold.ends_on ? `to ${formatDate(hold.ends_on)}` : "until removed"}
-                    {hold.customer && hold.note && ` · ${hold.note}`}
+                    {hold.customer && hold.note && <span data-private>{` · ${hold.note}`}</span>}
                     {hold.created_by && ` · by ${hold.created_by}`}
                   </p>
                 </div>

@@ -24,7 +24,6 @@ export function ServiceCard({ service, href }: { service: Service; href: string 
       <div className="mt-5 flex items-end justify-between gap-3 border-t border-border pt-4">
         <div>
           <p className="font-display text-xl font-extrabold text-foreground">{formatNaira(service.total_fee)}</p>
-          {service.government_fee > 0 && <p className="text-xs text-muted">incl. {formatNaira(service.government_fee)} government fees</p>}
           {turnaround && (
             <p className="mt-1 flex items-center gap-1 text-xs text-muted">
               <Clock className="size-3.5" /> {turnaround}
@@ -152,15 +151,7 @@ export function ServiceDetail({ service, cta }: { service: Service; cta: ReactNo
         <SectionTitle icon={Receipt}>Price</SectionTitle>
         <dl className="mt-4 space-y-2.5 text-sm">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">Reenite service fee</dt>
-            <dd className="font-medium text-foreground">{formatNaira(service.service_fee)}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted">Government fees</dt>
-            <dd className="font-medium text-foreground">{service.government_fee > 0 ? formatNaira(service.government_fee) : "None"}</dd>
-          </div>
-          <div className="flex justify-between gap-4 border-t border-border pt-3">
-            <dt className="font-semibold text-foreground">Total</dt>
+            <dt className="font-semibold text-foreground">Service fee</dt>
             <dd className="font-display text-2xl font-extrabold text-foreground">{formatNaira(service.total_fee)}</dd>
           </div>
         </dl>
@@ -169,7 +160,7 @@ export function ServiceDetail({ service, cta }: { service: Service; cta: ReactNo
             <Clock className="size-4 text-brand-500" /> {turnaround}
           </p>
         )}
-        <p className="mt-3 text-xs text-muted">Government fees are paid to the agency on your behalf. No hidden charges.</p>
+        <p className="mt-3 text-xs text-muted">One price, everything included. No hidden charges.</p>
         <div className="mt-5">{cta}</div>
       </Card>
     </div>

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronRight, Clock, CloudOff, Landmark, MessageSquare } from "lucide-react";
+import { ChevronRight, Clock, CloudOff, MessageSquare } from "lucide-react";
 import { ServiceDetail, turnaroundLabel } from "@/components/catalogue/service-display";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
@@ -65,7 +65,7 @@ async function ServiceContent({ slug }: { slug: string }) {
                 <p className="mt-4 max-w-2xl text-lg leading-relaxed text-navy-100">{service.summary}</p>
                 <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-5">
                   <div>
-                    <dt className="text-sm text-navy-200">Total price</dt>
+                    <dt className="text-sm text-navy-200">Service fee</dt>
                     <dd className="mt-1 font-display text-2xl font-bold">{formatNaira(service.total_fee)}</dd>
                   </div>
                   {service.turnaround_days && (
@@ -76,12 +76,6 @@ async function ServiceContent({ slug }: { slug: string }) {
                       <dd className="mt-1 text-lg font-semibold">{turnaroundLabel(service.turnaround_days)}</dd>
                     </div>
                   )}
-                  <div>
-                    <dt className="flex items-center gap-1.5 text-sm text-navy-200">
-                      <Landmark className="size-4 text-brand-400" /> Government fees
-                    </dt>
-                    <dd className="mt-1 text-lg font-semibold">{service.government_fee > 0 ? `${formatNaira(service.government_fee)} included` : "None"}</dd>
-                  </div>
                 </dl>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <ButtonLink href="/register" size="lg" variant="light">

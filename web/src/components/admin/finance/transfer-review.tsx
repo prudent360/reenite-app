@@ -50,7 +50,7 @@ export function TransferReview({ payment }: { payment: Payment }) {
           ) : (
             <a href={proofUrl} target="_blank" rel="noreferrer" title="Open full size">
               {/* eslint-disable-next-line @next/next/no-img-element -- private file streamed through our proxy */}
-              <img src={proofUrl} alt={`Transfer proof for ${payment.reference}`} className="max-h-80 rounded-lg object-contain shadow-card" />
+              <img data-private src={proofUrl} alt={`Transfer proof for ${payment.reference}`} className="max-h-80 rounded-lg object-contain shadow-card" />
             </a>
           )
         ) : (
@@ -66,10 +66,10 @@ export function TransferReview({ payment }: { payment: Payment }) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-muted">Customer</dt>
           <dd className="font-medium text-foreground">
-            {payment.customer?.name} <span className="text-muted">· {payment.customer?.email}</span>
+            <span data-private>{payment.customer?.name}</span> <span className="text-muted">· {payment.customer?.email}</span>
           </dd>
           <dt className="text-muted">Sender name</dt>
-          <dd className="font-medium text-foreground">{payment.sender_name}</dd>
+          <dd className="font-medium text-foreground" data-private>{payment.sender_name}</dd>
           <dt className="text-muted">Transfer date</dt>
           <dd className="font-medium text-foreground">{formatDate(payment.transferred_on)}</dd>
           <dt className="text-muted">Expected reference</dt>

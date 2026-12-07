@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Check, ExternalLink, Eye, FileText, Landmark, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { OptionalReceipt } from "@/components/billing/optional-receipt";
 import { formatWhen } from "@/lib/booking-format";
 import type { Booking, FormState } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatNaira } from "@/lib/utils";
+import { Private } from "@/components/ui/private";
 
 type Dialog = "transfer" | "decline" | null;
 
@@ -70,7 +71,7 @@ function useModal() {
 const dialogClass = "m-auto w-[calc(100%-2rem)] max-w-2xl rounded-2xl border border-border bg-surface p-0 text-left text-foreground shadow-pop backdrop:bg-navy-950/50";
 const fieldClass = "w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-foreground focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15";
 
-function DialogHeader({ title, description, onClose }: { title: string; description: string; onClose: () => void }) {
+function DialogHeader({ title, description, onClose }: { title: ReactNode; description: string; onClose: () => void }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
       <div>
@@ -124,7 +125,7 @@ export function TransferDialog({ booking, onClose }: { booking: Booking; onClose
           ) : (
             <a href={proofUrl} target="_blank" rel="noreferrer" title="Open full size">
               {/* eslint-disable-next-line @next/next/no-img-element -- private file streamed through our proxy */}
-              <img src={proofUrl} alt={`Transfer receipt for ${booking.reference}`} className="max-h-72 rounded-lg object-contain" />
+              <img data-private src={proofUrl} alt={`Transfer receipt for ${booking.reference}`} className="max-h-72 rounded-lg object-contain" />
             </a>
           )}
         </div>
@@ -136,9 +137,9 @@ export function TransferDialog({ booking, onClose }: { booking: Booking; onClose
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-muted">Customer</dt>
-            <dd className="font-medium">{booking.customer?.name}</dd>
+            <dd className="font-medium" data-private>{booking.customer?.name}</dd>
             <dt className="text-muted">Sender name</dt>
-            <dd className="font-medium">{payment.sender_name}</dd>
+            <dd className="font-medium" data-private>{payment.sender_name}</dd>
             <dt className="text-muted">Transfer date</dt>
             <dd className="font-medium">{formatDate(payment.transferred_on)}</dd>
             <dt className="text-muted">Reference</dt>
@@ -206,7 +207,7 @@ function DeclineDialog({ booking, onClose }: { booking: Booking; onClose: () => 
 
   return (
     <dialog ref={ref} onClose={onClose} onClick={(event) => event.target === ref.current && close()} className={dialogClass.replace("max-w-2xl", "max-w-md")}>
-      <DialogHeader title={`Decline ${booking.customer?.name ?? "this"}'s request`} description={`${booking.space_name} · ${formatWhen(booking)}`} onClose={close} />
+      <DialogHeader title={<>Decline <Private>{booking.customer?.name ?? "this customer"}</Private>&apos;s request</>} description={`${booking.space_name} · ${formatWhen(booking)}`} onClose={close} />
       <div className="space-y-3 px-5 py-4">
         <label className="block space-y-1.5">
           <span className="text-sm font-semibold">Why are you declining it?</span>

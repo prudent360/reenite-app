@@ -55,7 +55,7 @@ export function BookingTable({ bookings, canManage }: { bookings: Booking[]; can
           <li key={booking.reference} className={cn("space-y-2 px-4 py-4", booking.pending_transfer || booking.status === "pending_approval" ? "bg-info-soft/40" : "")}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate font-semibold text-foreground">{booking.customer?.name ?? "Customer"}</p>
+                <p className="truncate font-semibold text-foreground" data-private>{booking.customer?.name ?? "Customer"}</p>
                 <p className="truncate text-sm text-muted">{booking.customer?.email}</p>
               </div>
               <BookingStatusBadge booking={booking} />
@@ -90,7 +90,7 @@ export function BookingTable({ bookings, canManage }: { bookings: Booking[]; can
             {bookings.map((booking) => (
               <tr key={booking.reference} className={cn("align-top", booking.pending_transfer || booking.status === "pending_approval" ? "bg-info-soft/40" : "")}>
                 <td className="px-5 py-3.5">
-                  <Link href={`/admin/bookings/${booking.reference}`} className="font-semibold text-foreground hover:text-brand-600">
+                  <Link href={`/admin/bookings/${booking.reference}`} className="font-semibold text-foreground hover:text-brand-600" data-private>
                     {booking.customer?.name ?? "Customer"}
                   </Link>
                   {booking.customer?.is_guest && <span className="ml-1.5 text-xs text-muted">Guest</span>}

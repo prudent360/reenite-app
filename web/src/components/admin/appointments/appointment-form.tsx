@@ -191,7 +191,7 @@ export function AppointmentForm({ staff, appointment }: { staff: { id: number; n
                         {results.map((client) => (
                           <li key={client.id}>
                             <button type="button" onClick={() => setChosen(client)} className="w-full px-4 py-3 text-left text-sm hover:bg-surface-muted">
-                              <span className="font-semibold text-foreground">{client.name}</span>
+                              <span className="font-semibold text-foreground" data-private>{client.name}</span>
                               <span className="block text-muted">
                                 {client.phone ?? "No phone"} · {client.email}
                               </span>

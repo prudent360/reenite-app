@@ -205,7 +205,7 @@ function NotificationRow({ notification, now, onOpen }: { notification: AppNotif
           <span className={cn("text-sm", notification.read ? "font-medium text-foreground/80" : "font-semibold text-foreground")}>{notification.title}</span>
           <span className="shrink-0 text-xs text-muted">{timeAgo(notification.created_at, now)}</span>
         </span>
-        <span className="mt-0.5 line-clamp-2 block text-sm text-muted">{notification.body}</span>
+        <span className="mt-0.5 line-clamp-2 block text-sm text-muted" data-private>{notification.body}</span>
       </span>
       {!notification.read && <span className="mt-2 size-2 shrink-0 rounded-full bg-danger" aria-label="Unread" />}
     </>

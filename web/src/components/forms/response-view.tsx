@@ -10,6 +10,7 @@ import { DotLoader } from "@/components/ui/loader";
 import { deleteFormResponse } from "@/lib/actions/forms";
 import type { FormPageField, FormResponse, ScheduleRow } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
+import { Private } from "@/components/ui/private";
 
 const time = (value: string | null) => {
   if (!value) return null;
@@ -120,7 +121,9 @@ export function ResponseView({ formId, response }: { formId: number; response: F
                 <p className="text-sm font-semibold text-muted">
                   {question}. {field.label}
                 </p>
-                <Answer field={field} value={response.answers[field.key]} />
+                <div data-private>
+                  <Answer field={field} value={response.answers[field.key]} />
+                </div>
               </div>
             );
           })}
@@ -129,7 +132,7 @@ export function ResponseView({ formId, response }: { formId: number; response: F
 
       <div className="space-y-6 xl:sticky xl:top-24">
         <Card>
-          <CardHeader title={response.name} description={response.reference ?? undefined} />
+          <CardHeader title={<Private>{response.name}</Private>} description={response.reference ?? undefined} />
           <dl className="space-y-3 px-5 pb-5 text-sm">
             <div>
               <dt className="text-xs text-muted">Phone</dt>

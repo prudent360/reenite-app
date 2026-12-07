@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { requireStaff } from "@/lib/session";
 import type { MailItem, Mailbox, Paginated } from "@/lib/types";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { Private } from "@/components/ui/private";
 
 export const metadata: Metadata = { title: "Mail" };
 
@@ -64,10 +65,10 @@ async function Desk() {
                     <p className="text-sm text-muted">
                       {item.mailbox && (
                         <Link href={`/admin/mail/${item.mailbox.id}`} className="font-semibold text-foreground hover:underline">
-                          {item.mailbox.number} · {item.mailbox.business_name}
+                          {item.mailbox.number} · <Private>{item.mailbox.business_name}</Private>
                         </Link>
                       )}
-                      {item.mailbox?.customer ? ` (${item.mailbox.customer.name})` : ""} · arrived {formatDate(item.received_at)}
+                      {item.mailbox?.customer ? <> (<Private>{item.mailbox.customer.name}</Private>)</> : ""} · arrived {formatDate(item.received_at)}
                       {item.description ? ` · ${item.description}` : ""}
                     </p>
                     {item.requested_at && (
@@ -144,10 +145,10 @@ async function Mailboxes({ search, state }: { search: string; state: string }) {
                     <span className="w-20 shrink-0 font-mono text-sm font-bold text-foreground">{mailbox.number}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-                        {mailbox.business_name} <Badge tone={badge.tone}>{badge.label}</Badge>
+                        <Private>{mailbox.business_name}</Private> <Badge tone={badge.tone}>{badge.label}</Badge>
                       </span>
                       <span className="block truncate text-sm text-muted">
-                        {mailbox.customer?.name} · {mailbox.location?.name}
+                        <Private>{mailbox.customer?.name}</Private> · {mailbox.location?.name}
                         {mailbox.active_until ? ` · until ${formatDate(mailbox.active_until)}` : ""}
                       </span>
                     </span>

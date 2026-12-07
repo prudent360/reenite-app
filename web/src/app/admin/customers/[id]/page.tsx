@@ -76,7 +76,7 @@ async function CustomerDetail({ id }: { id: string }) {
           <div className="flex min-w-0 items-start gap-4">
             <Avatar name={customer.name} src={customer.avatar_url} className="size-14 text-lg" />
             <div className="min-w-0">
-              <h1 className="truncate text-2xl font-extrabold text-foreground">{customer.name}</h1>
+              <h1 className="truncate text-2xl font-extrabold text-foreground" data-private>{customer.name}</h1>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {customer.status === "active" ? <Badge tone="info">Active</Badge> : <Badge tone="danger">Suspended</Badge>}
                 {customer.email_verified ? <Badge tone="success">Email verified</Badge> : <Badge tone="warning">Email not verified</Badge>}
@@ -195,11 +195,12 @@ async function CustomerDetail({ id }: { id: string }) {
 
         <Section icon={Building2} title="Businesses and mailboxes" empty="No businesses or mailboxes.">
           {overview.businesses.map((business) => (
-            <Row key={`business-${business.id}`} title={business.name} detail={[business.entity_type, business.registration_number].filter(Boolean).join(" · ") || "Business"} />
+            <Row key={`business-${business.id}`} sensitive title={business.name} detail={[business.entity_type, business.registration_number].filter(Boolean).join(" · ") || "Business"} />
           ))}
           {overview.mailboxes.map((mailbox) => (
             <Row
               key={`mailbox-${mailbox.id}`}
+              sensitive
               href={`/admin/mail/${mailbox.id}`}
               title={`Mailbox ${mailbox.number}`}
               detail={`${mailbox.business_name}${mailbox.active_until ? ` · until ${formatDate(mailbox.active_until)}` : ""}`}
@@ -249,15 +250,16 @@ function Section({ icon: Icon, title, count, empty, children }: { icon: typeof M
   );
 }
 
-function Row({ href, title, detail, status, statusLabel, aside, icon: Icon }: { href?: string; title: string; detail: string; status?: string; statusLabel?: string; aside?: string; icon?: typeof Mail }) {
+/** `sensitive` marks the title and detail as customer details that privacy mode blurs. */
+function Row({ href, title, detail, status, statusLabel, aside, icon: Icon, sensitive }: { href?: string; title: string; detail: string; status?: string; statusLabel?: string; aside?: string; icon?: typeof Mail; sensitive?: boolean }) {
   const body = (
     <>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 truncate font-semibold text-foreground">
           {Icon && <Icon className="size-3.5 shrink-0 text-muted" />}
-          {title}
+          <span data-private={sensitive || undefined}>{title}</span>
         </span>
-        <span className="block truncate text-muted">{detail}</span>
+        <span className="block truncate text-muted" data-private={sensitive || undefined}>{detail}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
         {status && <Badge tone={toneFor(status)}>{statusLabel ?? status}</Badge>}

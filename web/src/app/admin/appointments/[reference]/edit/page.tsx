@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/loader";
 import { ApiError, api } from "@/lib/api";
 import { requireStaff } from "@/lib/session";
 import type { Appointment } from "@/lib/types";
+import { Private } from "@/components/ui/private";
 
 export default function EditAppointmentPage({ params }: PageProps<"/admin/appointments/[reference]/edit">) {
   return (
@@ -41,7 +42,7 @@ async function Editor({ reference }: { reference: string }) {
       <Link href={`/admin/appointments/${reference}`} className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-foreground">
         <ArrowLeft className="size-4" /> {appointment.reference}
       </Link>
-      <PageHeader title={`Change appointment with ${appointment.client?.name ?? "client"}`} />
+      <PageHeader title={<>Change appointment with <Private>{appointment.client?.name ?? "client"}</Private></>} />
       <AppointmentForm staff={staff} appointment={appointment} />
     </>
   );

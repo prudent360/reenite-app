@@ -45,8 +45,9 @@ class ServiceResource extends JsonResource
             'slug' => $this->slug,
             'summary' => $this->summary,
             'description' => $this->description,
-            'service_fee' => $this->service_fee,
-            'government_fee' => $this->government_fee,
+            // Customers see one price; only staff screens get the split into service and government fees.
+            'service_fee' => $this->when($this->showsFeeSplit($request), $this->service_fee),
+            'government_fee' => $this->when($this->showsFeeSplit($request), $this->government_fee),
             'total_fee' => $this->totalFee(),
             'turnaround_days' => $this->turnaround_days,
             'requires_business' => $this->requires_business,
@@ -82,5 +83,10 @@ class ServiceResource extends JsonResource
                 ])),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+    }
+
+    private function showsFeeSplit(Request $request): bool
+    {
+        return $this->forStaff || $request->is('api/v1/admin/*');
     }
 }

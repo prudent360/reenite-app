@@ -12,6 +12,7 @@ import { appointmentTone, describeHistory, formatAppointmentWhen, punctualityCon
 import { formatDateTime } from "@/lib/utils";
 import { requireStaff } from "@/lib/session";
 import type { Appointment } from "@/lib/types";
+import { Private } from "@/components/ui/private";
 
 export default function AppointmentAdminPage({ params }: PageProps<"/admin/appointments/[reference]">) {
   return (
@@ -62,9 +63,9 @@ async function Detail({ reference }: { reference: string }) {
 
   return (
     <>
-      <title>{`${appointment.title} · ${client?.name ?? "Client"} | Reenite Admin`}</title>
+      <title>{`${appointment.title} · ${appointment.reference} | Reenite Admin`}</title>
       <PageHeader
-        title={`${client?.name ?? "Client"} · ${appointment.title}`}
+        title={<><Private>{client?.name ?? "Client"}</Private> · {appointment.title}</>}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-mono">{appointment.reference}</span>
@@ -77,12 +78,12 @@ async function Detail({ reference }: { reference: string }) {
         <div className="space-y-6">
           {appointment.response === "reschedule_requested" && upcoming && (
             <Alert tone="warning" icon={RefreshCw} title="The client asked to reschedule">
-              {appointment.response_note ? `"${appointment.response_note}"` : "They didn't leave a note."} Reminders are paused until you pick a new time.
+              {appointment.response_note ? <Private>&ldquo;{appointment.response_note}&rdquo;</Private> : "They didn't leave a note."} Reminders are paused until you pick a new time.
             </Alert>
           )}
           {appointment.response === "confirmed" && upcoming && (
             <Alert tone="success" icon={CheckCircle2}>
-              {client?.name.split(" ")[0] ?? "The client"} confirmed they&apos;ll be there{appointment.responded_at ? ` (${formatDateTime(appointment.responded_at)})` : ""}.
+              <Private>{client?.name.split(" ")[0] ?? "The client"}</Private> confirmed they&apos;ll be there{appointment.responded_at ? ` (${formatDateTime(appointment.responded_at)})` : ""}.
             </Alert>
           )}
           {appointment.status === "cancelled" && (
@@ -128,7 +129,7 @@ async function Detail({ reference }: { reference: string }) {
         <div className="space-y-6 lg:sticky lg:top-24">
           {client && (
             <Card>
-              <CardHeader title={client.name} description={client.is_guest ? "Client without an account" : "Has a Reenite account"} />
+              <CardHeader title={<Private>{client.name}</Private>} description={client.is_guest ? "Client without an account" : "Has a Reenite account"} />
               <div className="space-y-3 p-5 text-sm sm:p-6">
                 {client.phone && (
                   <a href={`tel:${client.phone.replace(/\s/g, "")}`} className="flex items-center gap-2 font-medium text-foreground hover:text-brand-600">

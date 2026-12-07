@@ -140,7 +140,7 @@ function ActivityRow({ entry }: { entry: ActivityLogEntry }) {
       <td className="px-5 py-3.5">
         {entry.user ? (
           <>
-            <p className="font-semibold text-foreground">{entry.user.name}</p>
+            <p className="font-semibold text-foreground" data-private>{entry.user.name}</p>
             <p className="text-xs text-muted">{entry.user.email}</p>
           </>
         ) : (

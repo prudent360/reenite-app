@@ -74,7 +74,7 @@ async function Detail({ id }: { id: string }) {
               {document.recipients.map((person) => (
                 <li key={person.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:px-6">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-foreground">{person.name}</span>
+                    <span className="block truncate font-medium text-foreground" data-private>{person.name}</span>
                     <span className="block truncate text-sm text-muted">{person.email}</span>
                   </span>
                   {person.signed_at ? (

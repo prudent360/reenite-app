@@ -65,7 +65,7 @@ export function OpenMailboxForm({ locations, onCancel }: { locations: Location[]
         {customer ? (
           <div className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-2.5 text-sm">
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-foreground">{customer.name}</span>
+              <span className="block font-semibold text-foreground" data-private>{customer.name}</span>
               <span className="block truncate text-muted">{customer.email}</span>
             </span>
             <Button variant="ghost" size="icon" className="size-8" onClick={() => setCustomer(null)} aria-label="Choose another customer">

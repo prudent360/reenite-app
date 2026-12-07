@@ -62,8 +62,8 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          Each service shows our <strong>service fee</strong> and the <strong>government fees</strong> separately before you pay. We pay the government
-          fees to the agency on your behalf.
+          Each service shows one price before you pay. It includes any fees the government agency charges, which we pay to the agency on your
+          behalf.
         </li>
         <li>Work starts once your payment is confirmed. Bank transfers are confirmed after our finance team checks the receipt.</li>
         <li>We may change our prices, but never for an order you have already paid for.</li>
@@ -98,8 +98,8 @@ const sections: LegalSection[] = [
           <strong>After you pay, before we start:</strong> we refund the full amount.
         </li>
         <li>
-          <strong>After we have filed with an agency:</strong> government fees cannot be refunded, because the agency has received them. We refund the
-          part of our service fee for work not yet done.
+          <strong>After we have filed with an agency:</strong> the part of the price already paid to the agency cannot be refunded, because the agency
+          has received it. We refund the rest for work not yet done.
         </li>
         <li>Refunds go back to the way you paid, usually within 14 working days.</li>
       </ul>

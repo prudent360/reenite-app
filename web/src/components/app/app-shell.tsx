@@ -7,6 +7,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, LifeBuoy, Menu, M
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { adminNav, customerNav, filterNav, type NavItem } from "./nav-config";
+import { PrivacyToggle } from "./privacy-toggle";
 import { ThemeSwitcher } from "./theme-switcher";
 
 type Area = "customer" | "admin";
@@ -169,6 +170,7 @@ export function AppShell({
               <Menu className="size-5" />
             </button>
             <div className="min-w-0 flex-1">{search}</div>
+            {area === "admin" && <PrivacyToggle />}
             {bell}
             <span className="hidden h-8 w-px bg-border sm:block" aria-hidden />
             {userMenu}

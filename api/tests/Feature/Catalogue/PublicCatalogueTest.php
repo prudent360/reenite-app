@@ -30,7 +30,10 @@ class PublicCatalogueTest extends TestCase
             ->assertJsonPath('categories.0.name', 'Business Registration')
             ->assertJsonCount(1, 'categories.0.services')
             ->assertJsonPath('categories.0.services.0.name', 'LTD Company')
-            ->assertJsonPath('categories.0.services.0.total_fee', 6_000_000);
+            ->assertJsonPath('categories.0.services.0.total_fee', 6_000_000)
+            // One all-in price: the government fee isn't shown to the public.
+            ->assertJsonMissingPath('categories.0.services.0.government_fee')
+            ->assertJsonMissingPath('categories.0.services.0.service_fee');
 
         $this->assertNotContains($emptyCategory->id, array_column($response->json('categories'), 'id'));
     }

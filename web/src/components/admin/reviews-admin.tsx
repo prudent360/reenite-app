@@ -111,7 +111,7 @@ function ReviewRow({ review: initial }: { review: AdminReview }) {
             {!review.is_published && <Badge tone="warning">Hidden</Badge>}
           </div>
           <p className="mt-1 text-[13px] text-muted">
-            <Link href={`/admin/customers/${review.customer.id}`} className="hover:text-brand-600">
+            <Link href={`/admin/customers/${review.customer.id}`} className="hover:text-brand-600" data-private>
               {review.customer.name}
             </Link>{" "}
             (shown as {review.customer.public_name}) · {review.source_reference} · {formatDate(review.created_at)}

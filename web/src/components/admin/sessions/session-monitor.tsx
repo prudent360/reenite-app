@@ -200,7 +200,7 @@ function SessionCard({ session, now, canManage }: { session: MonitorSession; now
       <div className="flex items-start gap-3">
         <Avatar name={session.customer.name} className="size-11" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold text-foreground">{session.customer.name}</p>
+          <p className="truncate font-bold text-foreground" data-private>{session.customer.name}</p>
           <p className="flex items-center gap-1 truncate text-sm text-muted">
             <MapPin className="size-3.5 shrink-0" /> <span className="truncate">{session.space_name} · {session.location_name}</span>
           </p>

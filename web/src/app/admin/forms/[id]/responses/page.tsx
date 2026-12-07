@@ -69,7 +69,7 @@ async function Responses({ id, search, page }: { id: string; search: string; pag
                   <span className={response.is_read ? "size-2 shrink-0" : "size-2 shrink-0 rounded-full bg-brand-500"} aria-label={response.is_read ? undefined : "New"} />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className={response.is_read ? "font-medium text-foreground" : "font-semibold text-foreground"}>{response.name}</span>
+                      <span className={response.is_read ? "font-medium text-foreground" : "font-semibold text-foreground"} data-private>{response.name}</span>
                       {!response.is_read && <Badge tone="brand">New</Badge>}
                     </p>
                     <p className="truncate text-sm text-muted">

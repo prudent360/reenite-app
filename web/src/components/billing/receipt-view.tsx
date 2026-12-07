@@ -32,7 +32,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
         <section className="grid gap-6 border-b border-[#e3e6ef] p-8 sm:grid-cols-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#5c6488]">Received from</p>
-            <p className="mt-1 font-semibold">{customer.name}</p>
+            <p className="mt-1 font-semibold" data-private>{customer.name}</p>
             <p className="text-sm text-[#5c6488]">{customer.email}</p>
             {customer.phone && <p className="text-sm text-[#5c6488]">{customer.phone}</p>}
           </div>

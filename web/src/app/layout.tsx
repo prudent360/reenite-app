@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Montserrat } from "next/font/google";
 import { Toaster } from "sonner";
+import { PRIVACY_SCRIPT } from "@/lib/privacy";
 import "./globals.css";
 
 const inter = Inter({
@@ -45,6 +46,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Applies the saved theme before first paint, so dark mode never flashes light. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Admin privacy mode: blurs customer details before first paint, for screen recordings. */}
+        <script dangerouslySetInnerHTML={{ __html: PRIVACY_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}

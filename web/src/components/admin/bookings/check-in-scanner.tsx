@@ -209,7 +209,7 @@ export function CheckInScanner({ onClose }: { onClose: () => void }) {
           {outcome && (
             <div className={`absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white ${outcome.ok ? "bg-success/90" : "bg-danger/90"}`} role="status">
               {outcome.ok ? <CircleCheck className="size-12" /> : <AlertCircle className="size-12" />}
-              <p className="text-base font-semibold">{outcome.message}</p>
+              <p className="text-base font-semibold" data-private>{outcome.message}</p>
             </div>
           )}
         </div>

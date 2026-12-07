@@ -136,7 +136,7 @@ export function CustomerTable({ customers, canManage }: { customers: User[]; can
                     <Link href={`/admin/customers/${customer.id}`} className="group flex items-center gap-3">
                       <Avatar name={customer.name} src={customer.avatar_url} className="size-8" />
                       <div className="min-w-0">
-                        <p className="truncate font-semibold group-hover:text-brand-600 group-hover:underline">{customer.name}</p>
+                        <p className="truncate font-semibold group-hover:text-brand-600 group-hover:underline" data-private>{customer.name}</p>
                         <p className="truncate text-xs text-muted">{customer.email}</p>
                       </div>
                     </Link>
