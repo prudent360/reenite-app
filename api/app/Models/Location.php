@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'slug', 'address', 'city', 'state', 'phone', 'email', 'description', 'amenities', 'hours', 'timezone', 'is_active', 'self_check_in', 'sort_order'])]
+#[Fillable(['name', 'slug', 'address', 'city', 'state', 'phone', 'email', 'description', 'amenities', 'hours', 'timezone', 'is_active', 'self_check_in', 'no_show_after_minutes', 'sort_order'])]
 #[Hidden(['check_in_token'])]
 class Location extends Model
 {
@@ -43,6 +43,7 @@ class Location extends Model
             'hours' => 'array',
             'is_active' => 'boolean',
             'self_check_in' => 'boolean',
+            'no_show_after_minutes' => 'integer',
             'sort_order' => 'integer',
         ];
     }

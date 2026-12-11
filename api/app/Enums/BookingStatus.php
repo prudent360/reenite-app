@@ -9,6 +9,7 @@ enum BookingStatus: string
     case Confirmed = 'confirmed';
     case CheckedIn = 'checked_in';
     case Completed = 'completed';
+    case NoShow = 'no_show';
     case Expired = 'expired';
     case Cancelled = 'cancelled';
 
@@ -20,6 +21,7 @@ enum BookingStatus: string
             self::Confirmed => 'Confirmed',
             self::CheckedIn => 'Checked in',
             self::Completed => 'Completed',
+            self::NoShow => 'No-show',
             self::Expired => 'Expired',
             self::Cancelled => 'Cancelled',
         };
@@ -42,6 +44,6 @@ enum BookingStatus: string
 
     public function isClosed(): bool
     {
-        return in_array($this, [self::Completed, self::Expired, self::Cancelled], true);
+        return in_array($this, [self::Completed, self::NoShow, self::Expired, self::Cancelled], true);
     }
 }

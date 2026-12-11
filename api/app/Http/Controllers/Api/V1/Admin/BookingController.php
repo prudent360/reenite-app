@@ -77,7 +77,7 @@ class BookingController extends Controller
         [$from, $to] = $this->dayRange($date);
 
         $bookings = Booking::query()
-            ->whereIn('status', [BookingStatus::Held->value, BookingStatus::PendingApproval->value, BookingStatus::Confirmed->value, BookingStatus::CheckedIn->value, BookingStatus::Completed->value])
+            ->whereIn('status', [BookingStatus::Held->value, BookingStatus::PendingApproval->value, BookingStatus::Confirmed->value, BookingStatus::CheckedIn->value, BookingStatus::Completed->value, BookingStatus::NoShow->value])
             ->where('starts_at', '<', $to)
             ->where('ends_at', '>', $from)
             ->with(['user', 'assignedSeats'])
@@ -271,6 +271,16 @@ class BookingController extends Controller
     }
 
     /**
+     * The customer never turned up: frees the rest of the time, without a refund.
+     */
+    public function noShow(Request $request, Booking $booking): BookingResource
+    {
+        $this->bookings->markNoShow($booking, $request->user());
+
+        return $this->show($booking->refresh());
+    }
+
+    /**
      * "3 hours", "1 day", "1 month", or the pass it was booked with.
      */
     private function lengthLabel(Booking $booking): string
@@ -288,8 +298,9 @@ class BookingController extends Controller
 
     public function show(Booking $booking): BookingResource
     {
-        $booking->load(['user', 'space.location', 'addons', 'assignedSeats', 'invoice.payments', 'checkedInBy', 'createdBy']);
+        $booking->load(['user', 'space.location', 'addons', 'assignedSeats', 'invoice.payments', 'checkedInBy', 'noShowBy', 'createdBy']);
         $resource = new BookingResource($booking);
+        $resource->customerNoShows = Booking::query()->where('user_id', $booking->user_id)->where('status', BookingStatus::NoShow->value)->count();
         if ($booking->status->isCancellable()) {
             $paid = $booking->invoice ? max(0, $booking->invoice->amount_paid - $booking->invoice->amount_refunded) : 0;
             $resource->refundPreview = intdiv($paid * $this->bookings->policyRefundPercent($booking), 100);

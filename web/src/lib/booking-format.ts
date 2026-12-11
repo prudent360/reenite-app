@@ -33,6 +33,7 @@ export const bookingTones: Record<BookingStatus, "warning" | "info" | "success" 
   confirmed: "success",
   checked_in: "navy",
   completed: "neutral",
+  no_show: "danger",
   expired: "neutral",
   cancelled: "danger",
 };

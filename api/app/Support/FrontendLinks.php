@@ -169,6 +169,19 @@ class FrontendLinks
         return self::base().'/dashboard/workspace/waitlist';
     }
 
+    /**
+     * The visitor pass a member shares with their guest.
+     */
+    public static function visitorPass(string $token): string
+    {
+        return self::base().'/visit/'.$token;
+    }
+
+    public static function visitors(): string
+    {
+        return self::base().'/dashboard/visitors';
+    }
+
     public static function review(string $kind, string $reference): string
     {
         return self::base().'/dashboard/review?'.http_build_query([$kind => $reference]);

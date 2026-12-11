@@ -116,6 +116,22 @@ class WorkspaceAdminTest extends TestCase
         ]))->assertUnprocessable()->assertJsonValidationErrors(['rates.0.unit', 'max_duration_minutes']);
     }
 
+    public function test_studio_selling_points_are_saved_and_shown_publicly(): void
+    {
+        $location = Location::factory()->create();
+        $studio = Space::factory()->for($location)->for(SpaceType::factory()->create(['slug' => 'podcast-studio']), 'type')->create(['highlights' => ['Old line']]);
+
+        $this->actingAs($this->manager)->putJson("/api/v1/admin/workspace/spaces/{$studio->id}", $this->spacePayload($location, $studio->type, [
+            'highlights' => ['Sound-treated room', '', 'Two mics ready'],
+        ]))->assertOk()->assertJsonPath('data.highlights', ['Sound-treated room', 'Two mics ready']);
+
+        // Saving without the field (any other space type) leaves them alone.
+        $this->actingAs($this->manager)->putJson("/api/v1/admin/workspace/spaces/{$studio->id}", $this->spacePayload($location, $studio->type))
+            ->assertOk()->assertJsonPath('data.highlights', ['Sound-treated room', 'Two mics ready']);
+
+        $this->getJson('/api/v1/workspace')->assertOk()->assertJsonPath('locations.0.spaces.0.highlights', ['Sound-treated room', 'Two mics ready']);
+    }
+
     public function test_space_photo_upload(): void
     {
         Storage::fake('public');

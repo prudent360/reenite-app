@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\V1\Admin\Settings\WorkspaceSettingsController;
 use App\Http\Controllers\Api\V1\Admin\StaffBookingController;
 use App\Http\Controllers\Api\V1\Admin\StaffController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
+use App\Http\Controllers\Api\V1\Admin\VisitorController as AdminVisitorController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\AddonController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\BlackoutDateController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\CancellationPolicyController;
@@ -83,6 +84,7 @@ use App\Http\Controllers\Api\V1\SelfCheckInController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TwoFactorController;
 use App\Http\Controllers\Api\V1\UploadGrantController;
+use App\Http\Controllers\Api\V1\VisitorController;
 use App\Http\Controllers\Api\V1\WaitlistController;
 use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
@@ -125,6 +127,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::post('appointments/{appointment}/respond', [AppointmentController::class, 'respond'])->middleware('throttle:10,1')->name('appointments.respond');
 
     // The website asks for a link so the browser can send a file straight here (not via Vercel).
+    Route::get('visit/{token}', [VisitorController::class, 'pass'])->middleware('throttle:30,1')->name('visitors.pass');
     Route::get('check-in/{token}', [SelfCheckInController::class, 'show'])->middleware('throttle:30,1')->name('self-check-in.show');
     Route::post('check-in/{token}', [SelfCheckInController::class, 'store'])->middleware('throttle:10,1')->name('self-check-in.store');
 
@@ -181,6 +184,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('waitlist', [WaitlistController::class, 'index'])->name('waitlist.index');
         Route::post('waitlist', [WaitlistController::class, 'store'])->middleware('throttle:20,1')->name('waitlist.store');
         Route::delete('waitlist/{entry}', [WaitlistController::class, 'destroy'])->name('waitlist.destroy');
+
+        Route::get('visitors', [VisitorController::class, 'index'])->name('visitors.index');
+        Route::post('visitors', [VisitorController::class, 'store'])->middleware('throttle:20,1')->name('visitors.store');
+        Route::post('visitors/{visitor}/cancel', [VisitorController::class, 'cancel'])->name('visitors.cancel');
 
         Route::prefix('team')->name('team.')->group(function () {
             Route::get('/', [TeamController::class, 'index'])->name('index');
@@ -283,6 +290,14 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::post('/', [SeatHoldController::class, 'store'])->name('store');
                 Route::delete('{hold}', [SeatHoldController::class, 'destroy'])->name('destroy');
             });
+            Route::prefix('visitors')->name('visitors.')->middleware('permission:bookings.manage|bookings.checkin')->group(function () {
+                Route::get('/', [AdminVisitorController::class, 'index'])->name('index');
+                Route::get('hosts', [AdminVisitorController::class, 'hosts'])->name('hosts');
+                Route::post('/', [AdminVisitorController::class, 'store'])->middleware('throttle:30,1')->name('store');
+                Route::post('{visitor}/sign-in', [AdminVisitorController::class, 'signIn'])->name('sign-in');
+                Route::post('{visitor}/sign-out', [AdminVisitorController::class, 'signOut'])->name('sign-out');
+            });
+
             Route::prefix('library')->name('library.')->group(function () {
                 Route::middleware('permission:workspace.manage')->group(function () {
                     Route::get('books', [AdminLibraryController::class, 'books'])->name('books.index');
@@ -384,6 +399,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
                     Route::post('pass-check-in/{pass}', [AdminBookingController::class, 'checkInWithPass'])->middleware('throttle:30,1')->name('pass-check-in');
                     Route::get('{booking}', [AdminBookingController::class, 'show'])->name('show');
                     Route::post('{booking}/check-in', [AdminBookingController::class, 'checkIn'])->name('check-in');
+                    Route::post('{booking}/no-show', [AdminBookingController::class, 'noShow'])->name('no-show');
                 });
                 Route::middleware('permission:bookings.manage')->group(function () {
                     Route::post('{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('cancel');

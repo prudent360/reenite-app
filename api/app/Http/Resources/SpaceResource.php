@@ -27,6 +27,7 @@ class SpaceResource extends JsonResource
             'description' => $this->description,
             'capacity' => $this->capacity,
             'amenities' => $this->amenities ?? [],
+            'highlights' => $this->highlights ?? [],
             'hours' => $this->hours,
             'uses_location_hours' => $this->hours === null,
             'min_duration_minutes' => $this->min_duration_minutes,

@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'user_id', 'created_by', 'space_id', 'space_package_id', 'package_name', 'invoice_id', 'customer_pass_id', 'status', 'starts_at', 'ends_at', 'rate_unit',
     'quantity', 'seats', 'subtotal', 'addons_total', 'discount', 'discount_label', 'total', 'pass_credits_used',
-    'paid_via', 'hold_expires_at', 'check_in_code', 'checked_in_at', 'checked_in_by', 'checked_in_via', 'manage_token', 'nudged_at',
+    'paid_via', 'hold_expires_at', 'check_in_code', 'checked_in_at', 'checked_in_by', 'checked_in_via', 'no_show_at', 'no_show_by', 'manage_token', 'nudged_at',
     'space_name', 'location_name', 'policy_snapshot', 'notes', 'confirmed_at', 'reminder_sent_at', 'ending_notice_sent_at', 'ended_notice_sent_at', 'ended_early_at', 'ended_by',
     'cancelled_at', 'cancelled_by', 'cancel_reason', 'refund_amount',
 ])]
@@ -52,6 +52,7 @@ class Booking extends Model
             'refund_amount' => 'integer',
             'hold_expires_at' => 'datetime',
             'checked_in_at' => 'datetime',
+            'no_show_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
             'ending_notice_sent_at' => 'datetime',
@@ -193,6 +194,16 @@ class Booking extends Model
     public function checkedInBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'checked_in_by');
+    }
+
+    /**
+     * The staff member who marked it as a no-show; empty when it was marked automatically.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function noShowBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'no_show_by');
     }
 
     /**

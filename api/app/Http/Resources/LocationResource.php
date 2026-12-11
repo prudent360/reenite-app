@@ -30,6 +30,7 @@ class LocationResource extends JsonResource
             'hours' => $this->hours,
             'timezone' => $this->timezone,
             'is_active' => $this->is_active,
+            'no_show_after_minutes' => $this->no_show_after_minutes,
             'sort_order' => $this->sort_order,
             'spaces_count' => $this->whenCounted('spaces'),
             'spaces' => SpaceResource::collection($this->whenLoaded('spaces')),

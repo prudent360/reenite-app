@@ -55,6 +55,12 @@ async function Detail({ reference }: { reference: string }) {
     ["Length", booking.package_name ? `${booking.package_name} package` : booking.rate_unit === "hour" ? `${booking.quantity} hour(s)` : `${booking.quantity} ${booking.rate_unit}(s)`],
     ["Check-in code", booking.check_in_code ? <span className="font-mono font-semibold tracking-widest">{booking.check_in_code}</span> : "Issued once paid"],
     ["Checked in", booking.checked_in_at ? `${formatDateTime(booking.checked_in_at)}${booking.checked_in_via === "self" ? " (checked themselves in)" : booking.checked_in_by ? ` by ${booking.checked_in_by}` : ""}` : "Not yet"],
+    ...(booking.status === "no_show"
+      ? [["No-show", `Marked ${booking.no_show_at ? formatDateTime(booking.no_show_at) : ""}${booking.no_show_by ? ` by ${booking.no_show_by}` : " automatically (nobody checked in)"}`] as [string, ReactNode]]
+      : []),
+    ...(booking.customer_no_shows
+      ? [["Past no-shows", `${booking.customer_no_shows} booking${booking.customer_no_shows === 1 ? "" : "s"} by this customer`] as [string, ReactNode]]
+      : []),
     ["Paid with", booking.paid_via ? { online: "Online payment", bank_transfer: "Bank transfer", desk: "Cash or POS at the desk", pass: "Pass credits", free: "No charge", coupon: "Discount code (nothing to pay)" }[booking.paid_via] : "Not paid yet"],
     ...(booking.created_by ? [["Added by", `${booking.created_by} on ${formatDateTime(booking.created_at ?? booking.starts_at)}`] as [string, ReactNode]] : []),
     ["Notes", booking.notes ? <Private key="notes">{booking.notes}</Private> : "None"],

@@ -557,6 +557,58 @@ class BookingTest extends TestCase
         $this->assertSame($frontDesk->id, $booking->fresh()->checked_in_by);
     }
 
+    public function test_front_desk_marks_a_booking_nobody_turned_up_for_as_a_no_show(): void
+    {
+        $frontDesk = User::factory()->staff()->create()->assignRole(Role::FrontDesk->value);
+        $booking = Booking::factory()->for($this->room)->create(['starts_at' => '2026-11-02 08:00:00', 'ends_at' => '2026-11-02 10:00:00']);
+
+        $this->signIn($frontDesk)->postJson("/api/v1/admin/bookings/{$booking->reference}/no-show")
+            ->assertUnprocessable()
+            ->assertJsonPath('message', "This booking hasn't started yet. Cancel it instead.");
+
+        $this->travelTo('2026-11-02 08:40:00');
+        $this->signIn($booking->user)->postJson("/api/v1/admin/bookings/{$booking->reference}/no-show")->assertForbidden();
+        $this->signIn($frontDesk)->postJson("/api/v1/admin/bookings/{$booking->reference}/no-show")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'no_show')
+            ->assertJsonPath('data.status_label', 'No-show')
+            ->assertJsonPath('data.no_show_by', $frontDesk->name)
+            ->assertJsonPath('data.customer_no_shows', 1)
+            ->assertJsonPath('data.can_mark_no_show', false);
+
+        // A no-show can't be checked in afterwards, and the room is free for the rest of the time.
+        $this->signIn($frontDesk)->postJson("/api/v1/admin/bookings/{$booking->reference}/check-in")->assertUnprocessable();
+        $this->assertFalse($booking->fresh()->isOccupying());
+    }
+
+    public function test_short_bookings_nobody_checked_in_become_no_shows_after_the_grace_period(): void
+    {
+        $this->room->location->update(['no_show_after_minutes' => 30]);
+        $otherLocation = Space::factory()->for(Location::factory())->for($this->room->type, 'type')->create();
+        $missed = Booking::factory()->for($this->room)->create(['starts_at' => '2026-11-02 08:00:00', 'ends_at' => '2026-11-02 10:00:00']);
+        $arrived = Booking::factory()->for($this->desk)->create(['starts_at' => '2026-11-02 08:00:00', 'ends_at' => '2026-11-02 10:00:00', 'status' => BookingStatus::CheckedIn]);
+        $fullDay = Booking::factory()->for($this->desk)->create(['starts_at' => '2026-11-02 08:00:00', 'ends_at' => '2026-11-02 21:00:00']);
+        $notTracked = Booking::factory()->for($otherLocation)->create(['starts_at' => '2026-11-02 08:00:00', 'ends_at' => '2026-11-02 09:00:00']);
+        $bookings = app(BookingService::class);
+
+        $this->travelTo('2026-11-02 08:20:00');
+        $this->assertSame(0, $bookings->markNoShows());
+
+        $this->travelTo('2026-11-02 08:30:00');
+        $this->assertSame(1, $bookings->markNoShows());
+        $this->assertSame(BookingStatus::NoShow, $missed->fresh()->status);
+        $this->assertNull($missed->fresh()->no_show_by);
+        $this->assertSame(BookingStatus::CheckedIn, $arrived->fresh()->status);
+        $this->assertSame(BookingStatus::Confirmed, $fullDay->fresh()->status);
+
+        // Where no-shows aren't tracked, a booking nobody checked in still just completes.
+        $this->travelTo('2026-11-02 21:05:00');
+        $bookings->completeEnded();
+        $this->assertSame(BookingStatus::Completed, $notTracked->fresh()->status);
+        $this->assertSame(BookingStatus::Completed, $fullDay->fresh()->status);
+        $this->assertSame(BookingStatus::NoShow, $missed->fresh()->status);
+    }
+
     public function test_spaces_needing_approval_wait_for_staff_before_payment(): void
     {
         Notification::fake();

@@ -51,6 +51,7 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
   const [ownHours, setOwnHours] = useState(Boolean(space && !space.uses_location_hours));
   const [hours, setHours] = useState<OpeningDay[]>(space?.hours ?? options.locations.find((l) => String(l.id) === form.location_id)?.hours ?? defaultHours());
   const [amenities, setAmenities] = useState<string[]>(space?.amenities ?? []);
+  const [highlights, setHighlights] = useState<string[]>(space?.highlights ?? []);
   const [addonIds, setAddonIds] = useState<number[]>(space?.addons?.map((addon) => addon.id) ?? []);
 
   const type = options.types.find((t) => String(t.id) === form.space_type_id);
@@ -83,6 +84,8 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
         rates: Object.entries(rates).map(([unit, rate]) => ({ unit, price: toKobo(rate!.price), is_active: rate!.is_active })),
         hours: ownHours ? hours : null,
         amenities,
+        // Only the studio's are shown (on the homepage), so other spaces keep theirs untouched.
+        ...(type?.slug === "podcast-studio" ? { highlights } : {}),
         addon_ids: addonIds,
       },
       (id) => {
@@ -154,6 +157,17 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
             <div className="sm:col-span-2">
               <ListInput label="Amenities in this space" value={amenities} onChange={setAmenities} placeholder="e.g. TV screen" hint="Location amenities like WiFi are shown too." />
             </div>
+            {type?.slug === "podcast-studio" && (
+              <div className="sm:col-span-2">
+                <ListInput
+                  label="Selling points on the homepage"
+                  value={highlights}
+                  onChange={setHighlights}
+                  placeholder="e.g. Sound-treated room, so your audio comes out clean"
+                  hint="The ticked list beside the studio photo on the homepage. Up to 8 lines."
+                />
+              </div>
+            )}
           </div>
         </Card>
 

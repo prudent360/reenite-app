@@ -27,6 +27,7 @@ export function LocationForm({ location }: { location?: Location }) {
     description: location?.description ?? "",
     sort_order: String(location?.sort_order ?? 0),
     is_active: location?.is_active ?? true,
+    no_show_after_minutes: location?.no_show_after_minutes ? String(location.no_show_after_minutes) : "",
   });
   const [hours, setHours] = useState<OpeningDay[]>(location?.hours ?? defaultHours());
   const [amenities, setAmenities] = useState<string[]>(location?.amenities ?? ["High-speed WiFi", "Steady power"]);
@@ -34,7 +35,7 @@ export function LocationForm({ location }: { location?: Location }) {
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    save({ ...form, phone: form.phone || null, email: form.email || null, description: form.description || null, sort_order: Number(form.sort_order) || 0, hours, amenities }, (id) => {
+    save({ ...form, phone: form.phone || null, email: form.email || null, description: form.description || null, sort_order: Number(form.sort_order) || 0, no_show_after_minutes: Number(form.no_show_after_minutes) || null, hours, amenities }, (id) => {
       if (!location) router.push(`/admin/workspace/locations/${id}`);
     });
   }
@@ -80,6 +81,18 @@ export function LocationForm({ location }: { location?: Location }) {
 
       <Card className="space-y-5 p-5 xl:sticky xl:top-24">
         <SwitchField label="Open for booking" description="Off hides the location and all its spaces from customers." checked={form.is_active} onChange={(event) => setForm((current) => ({ ...current, is_active: event.target.checked }))} />
+        <TextField
+          label="Mark no-shows after (minutes)"
+          name="no_show_after_minutes"
+          type="number"
+          min={5}
+          max={720}
+          value={form.no_show_after_minutes}
+          onChange={set("no_show_after_minutes")}
+          error={error("no_show_after_minutes")}
+          placeholder="Off"
+          hint="Bookings of up to 12 hours that nobody checks in are marked as no-shows this long after they start, and the space is released. Day and longer bookings are never marked automatically. Leave empty to turn it off."
+        />
         <TextField label="Order" name="sort_order" type="number" min={0} value={form.sort_order} onChange={set("sort_order")} error={error("sort_order")} hint="Lower numbers are listed first." />
         <Button type="submit" className="w-full" disabled={saving}>
           {saving ? <DotLoader className="text-current" /> : location ? "Save location" : "Create location"}

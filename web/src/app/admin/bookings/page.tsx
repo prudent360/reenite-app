@@ -32,6 +32,7 @@ const filters = {
   confirmed: { label: "Confirmed", query: { status: "confirmed" } },
   checked_in: { label: "Checked in", query: { status: "checked_in" } },
   completed: { label: "Completed", query: { status: "completed" } },
+  no_show: { label: "No-shows", query: { status: "no_show" } },
   cancelled: { label: "Cancelled", query: { status: "cancelled,expired" } },
 } satisfies Record<string, { label: string; query: Record<string, string> }>;
 

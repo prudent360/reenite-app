@@ -103,6 +103,9 @@ class SpaceController extends Controller
         $attributes['slug'] = Slug::unique(Space::class, $data['slug'] ?? $data['name'], $space->id);
         $attributes['hours'] = OpeningHours::normalise($data['hours'] ?? null);
         $attributes['amenities'] = array_values(array_filter($data['amenities'] ?? []));
+        if (array_key_exists('highlights', $data)) {
+            $attributes['highlights'] = array_values(array_filter($data['highlights'] ?? [])) ?: null;
+        }
 
         return DB::transaction(function () use ($space, $attributes, $data) {
             $space->fill($attributes)->save();

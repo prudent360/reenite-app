@@ -727,7 +727,70 @@ class BookingService
     }
 
     /**
-     * Marks bookings that have ended as completed.
+     * Staff marking a booking nobody turned up for. The rest of its time is freed for others;
+     * nothing is refunded and pass credits stay used. Without $staff it was marked automatically.
+     */
+    public function markNoShow(Booking $booking, ?User $staff): Booking
+    {
+        abort_unless($booking->status === BookingStatus::Confirmed, 422, 'Only confirmed bookings nobody checked in can be marked as a no-show. This one is '.mb_strtolower($booking->status->label()).'.');
+        abort_if($booking->starts_at->isFuture(), 422, "This booking hasn't started yet. Cancel it instead.");
+
+        $booking->update(['status' => BookingStatus::NoShow, 'no_show_at' => now(), 'no_show_by' => $staff?->id]);
+        if ($booking->ends_at->isFuture()) {
+            $this->waitlist->bookingReleased($booking, now());
+        }
+
+        return $booking;
+    }
+
+    /**
+     * Bookings this short can be marked as no-shows automatically. Day, week and month bookings
+     * never are: people on those often arrive late in the day or skip the front desk.
+     */
+    public const AUTO_NO_SHOW_MAX_HOURS = 12;
+
+    /**
+     * Whether a confirmed booking counts as a no-show under its location's grace period.
+     */
+    public static function isAutoNoShow(Booking $booking): bool
+    {
+        $grace = $booking->space?->location?->no_show_after_minutes;
+
+        return $grace !== null
+            && $booking->status === BookingStatus::Confirmed
+            && $booking->starts_at->diffInMinutes($booking->ends_at, true) <= self::AUTO_NO_SHOW_MAX_HOURS * 60
+            && $booking->starts_at->copy()->addMinutes($grace)->lessThanOrEqualTo(now());
+    }
+
+    /**
+     * Marks short bookings as no-shows once their location's grace period has passed without a
+     * check-in, so the space opens up again. Locations without a grace period are left alone.
+     */
+    public function markNoShows(): int
+    {
+        $marked = 0;
+        Booking::query()
+            ->where('status', BookingStatus::Confirmed->value)
+            ->where('starts_at', '<=', now())
+            ->where('starts_at', '>', now()->subDays(1))
+            ->whereHas('space.location', fn ($locations) => $locations->whereNotNull('no_show_after_minutes'))
+            ->with('space.location')
+            ->orderBy('id')
+            ->chunkById(100, function ($bookings) use (&$marked) {
+                foreach ($bookings as $booking) {
+                    if (self::isAutoNoShow($booking)) {
+                        $this->markNoShow($booking, null);
+                        $marked++;
+                    }
+                }
+            });
+
+        return $marked;
+    }
+
+    /**
+     * Marks bookings that have ended as completed. At locations that track no-shows, a short
+     * booking nobody checked in becomes a no-show instead.
      */
     public function completeEnded(): int
     {
@@ -739,6 +802,11 @@ class BookingService
             ->orderBy('id')
             ->chunkById(100, function ($bookings) use (&$completed) {
                 foreach ($bookings as $booking) {
+                    if (self::isAutoNoShow($booking)) {
+                        $booking->update(['status' => BookingStatus::NoShow, 'no_show_at' => now(), 'no_show_by' => null]);
+
+                        continue;
+                    }
                     $booking->update(['status' => BookingStatus::Completed]);
                     $completed++;
                     // Only sessions that ended recently get the "session ended" message, so a backlog never floods inboxes.

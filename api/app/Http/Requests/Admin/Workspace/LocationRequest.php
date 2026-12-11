@@ -35,6 +35,7 @@ class LocationRequest extends FormRequest
             'amenities.*' => ['nullable', 'string', 'max:80'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['boolean'],
+            'no_show_after_minutes' => ['nullable', 'integer', 'min:5', 'max:720'],
         ] + OpeningHours::rules('hours');
     }
 

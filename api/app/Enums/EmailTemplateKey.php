@@ -37,6 +37,7 @@ enum EmailTemplateKey: string
     case BookingEnded = 'booking_ended';
     case BookingCancelled = 'booking_cancelled';
     case WaitlistSpotOpen = 'waitlist_spot_open';
+    case VisitorArrived = 'visitor_arrived';
     case GuestAccountInvite = 'guest_account_invite';
     case PassActivated = 'pass_activated';
     case PassExpiring = 'pass_expiring';
@@ -80,7 +81,7 @@ enum EmailTemplateKey: string
             self::InvoiceIssued, self::PaymentReceipt, self::TransferReceived, self::TransferRejected, self::InvoiceReminder, self::CheckoutNudge => 'Billing',
             self::OrderReceived, self::OrderUpdated, self::InfoRequested, self::OrderCompleted, self::OrderMessage => 'Orders',
             self::BookingConfirmed, self::BookingAwaitingPayment, self::BookingPendingApproval, self::BookingReminder, self::BookingEndingSoon, self::BookingEnded,
-            self::BookingCancelled, self::GuestAccountInvite, self::WaitlistSpotOpen => 'Bookings',
+            self::BookingCancelled, self::GuestAccountInvite, self::WaitlistSpotOpen, self::VisitorArrived => 'Bookings',
             self::PassActivated, self::PassExpiring, self::MembershipActivated, self::MembershipRenewalDue,
             self::PassRenewalDue, self::RenewalUpcoming, self::RenewalFailed => 'Passes and memberships',
             self::MailReceived, self::MailScanned => 'Virtual office',
@@ -116,6 +117,7 @@ enum EmailTemplateKey: string
             self::ReferralWelcome => 'Referred friend: welcome discount',
             self::ReferralReward => 'Referral reward earned',
             self::WaitlistSpotOpen => 'Waitlist: a spot opened up',
+            self::VisitorArrived => 'Your visitor has arrived',
             self::InvoiceIssued => 'New invoice',
             self::PaymentReceipt => 'Payment receipt',
             self::TransferReceived => 'Transfer received',
@@ -179,6 +181,7 @@ enum EmailTemplateKey: string
             self::ReferralWelcome => "Sent to someone who signs up with a friend's referral link, with their personal discount code.",
             self::ReferralReward => 'Sent to a customer when a friend they referred makes their first payment, with their reward code.',
             self::WaitlistSpotOpen => 'Sent to people on the waitlist when a booking at their time is cancelled or released and there is room for them.',
+            self::VisitorArrived => 'Sent to a member when the front desk signs in a guest they are expecting.',
             self::TeamInvite => 'Sent when a customer invites someone (an accountant or co-founder, say) to use their account.',
             self::CustomerMessage => 'Messages staff send to selected customers from the Customers page. Subject and message are what staff type.',
             self::InvoiceIssued => 'Sent when the team raises an invoice for a customer.',
@@ -281,6 +284,7 @@ enum EmailTemplateKey: string
             self::BookingEndingSoon => '{{app_name}}: Hi {{first_name}}, your {{space_name}} session ends in {{time_left}} ({{end_time}}). Ask at reception to extend.',
             self::CustomerMessage => '{{app_name}}: Hi {{first_name}}, {{message}}',
             self::WaitlistSpotOpen => '{{app_name}}: Good news, {{first_name}}! {{space_name}} is now free on {{booking_date}}, {{booking_time}}. Book soon, it goes to whoever books first.',
+            self::VisitorArrived => '{{app_name}}: Hi {{first_name}}, your visitor {{visitor_name}} has arrived at {{location_name}} reception.',
             self::InvoiceIssued => '{{app_name}}: Hi {{first_name}}, invoice {{invoice_number}} for {{amount}} is ready, due {{due_date}}. Pay online from your dashboard.',
             self::InvoiceReminder => '{{app_name}}: Hi {{first_name}}, invoice {{invoice_number}} for {{amount}} {{when}}. Pay online from your dashboard.',
             self::PaymentReceipt => '{{app_name}}: Thank you, {{first_name}}. We received {{amount}} for {{invoice_number}}. Receipt {{receipt_number}}.',
@@ -352,6 +356,7 @@ enum EmailTemplateKey: string
             self::ReferralWelcome => $common + ['referrer_name' => 'The friend who referred them', 'coupon_code' => 'Their discount code', 'amount' => 'Discount amount', 'min_spend' => 'Minimum spend, or "any purchase"', 'expires_on' => 'Date the code expires'],
             self::ReferralReward => $common + ['friend_name' => 'The friend who signed up', 'coupon_code' => 'Their reward code', 'amount' => 'Reward amount', 'min_spend' => 'Minimum spend, or "any purchase"', 'expires_on' => 'Date the code expires'],
             self::WaitlistSpotOpen => $common + $booking,
+            self::VisitorArrived => $common + ['visitor_name' => 'The guest who arrived', 'location_name' => 'Location', 'arrived_at' => 'Time they arrived', 'purpose' => 'Reason for the visit, if given'],
             self::TeamInvite => $common + ['owner_name' => 'Who invited them', 'role' => 'Manager or Viewer', 'role_detail' => 'What that role can do', 'expires_days' => 'Days until the invitation expires'],
             self::CustomerMessage => $common + ['subject' => 'The subject staff typed', 'message' => 'The message staff typed'],
             self::InvoiceIssued => $common + ['invoice_number' => 'Invoice number', 'amount' => 'Amount due', 'due_date' => 'Due date'],
@@ -446,6 +451,13 @@ enum EmailTemplateKey: string
                 'body' => "A booking was cancelled, so {{space_name}} at {{location_name}} is free on {{booking_date}}, {{booking_time}}, the time you were waiting for.\n\nIt goes to whoever books first, so book soon if you still want it.",
                 'button_text' => 'Book now',
                 'footer' => "You're getting this because you joined the waitlist. You can leave it from your dashboard.",
+            ],
+            self::VisitorArrived => [
+                'subject' => '{{visitor_name}} has arrived',
+                'heading' => 'Hi {{first_name}},',
+                'body' => "Your visitor {{visitor_name}} was signed in at {{location_name}} reception at {{arrived_at}}.\n\nPlease come and meet them at the front desk.",
+                'button_text' => 'See my visitors',
+                'footer' => null,
             ],
             self::TeamInvite => [
                 'subject' => '{{owner_name}} invited you to their {{app_name}} account',

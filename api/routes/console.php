@@ -25,6 +25,10 @@ Artisan::command('bookings:complete', function (BookingService $bookings) {
     $this->info($bookings->completeEnded().' bookings completed.');
 })->purpose('Mark bookings that have ended as completed and tell their customers');
 
+Artisan::command('bookings:mark-no-shows', function (BookingService $bookings) {
+    $this->info($bookings->markNoShows().' bookings marked as no-shows.');
+})->purpose('Mark short bookings nobody checked in as no-shows once the location\'s grace period passes');
+
 Artisan::command('bookings:remind-ending', function (BookingService $bookings) {
     $this->info($bookings->sendEndingReminders().' "ending soon" messages sent.');
 })->purpose('Tell customers their session is about to end');
@@ -74,6 +78,7 @@ Schedule::call(fn () => SystemHealth::beat())->everyMinute()->name('health:heart
 Schedule::command('bookings:expire-holds')->everyMinute()->withoutOverlapping()->onOneServer();
 // Sessions: end them on time and warn customers shortly before, so both run often.
 Schedule::command('bookings:complete')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('bookings:mark-no-shows')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('bookings:remind-ending')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('bookings:remind')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('consultations:expire-holds')->everyMinute()->withoutOverlapping()->onOneServer();

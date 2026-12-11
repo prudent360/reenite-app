@@ -384,6 +384,8 @@ export type Location = {
   hours: OpeningDay[];
   timezone: string;
   is_active: boolean;
+  /** Short bookings nobody checked in become no-shows this long after they start; empty means off. */
+  no_show_after_minutes: number | null;
   sort_order: number;
   spaces_count?: number;
   spaces?: Space[];
@@ -441,6 +443,8 @@ export type Space = {
   description: string | null;
   capacity: number;
   amenities: string[];
+  /** Selling points shown where the space is featured on the homepage (the podcast studio). */
+  highlights: string[];
   hours: OpeningDay[] | null;
   uses_location_hours: boolean;
   min_duration_minutes: number;
@@ -545,7 +549,7 @@ export type MembershipPlan = {
 
 /* ---------- Bookings (money in kobo, times as ISO strings in UTC) ---------- */
 
-export type BookingStatus = "held" | "pending_approval" | "confirmed" | "checked_in" | "completed" | "expired" | "cancelled";
+export type BookingStatus = "held" | "pending_approval" | "confirmed" | "checked_in" | "completed" | "no_show" | "expired" | "cancelled";
 
 export type BookingSettings = { destination: "external" | "internal"; external_url: string };
 
@@ -653,6 +657,13 @@ export type Booking = {
   invoice?: Invoice | null;
   customer?: { id: number; name: string; email: string; phone: string | null; is_guest: boolean };
   checked_in_by?: string | null;
+  no_show_at?: string | null;
+  /** Confirmed, started, and nobody checked in yet. */
+  can_mark_no_show?: boolean;
+  /** Staff only: who marked it as a no-show; empty when it was marked automatically. */
+  no_show_by?: string | null;
+  /** Staff only: how many of this customer's bookings were no-shows. */
+  customer_no_shows?: number;
   /** Staff only: who added the booking for the customer. */
   created_by?: string | null;
   /** A bank transfer staff still have to check against the bank statement (admin lists only). */
@@ -1441,4 +1452,39 @@ export type PassHolder = {
   credits_left: number;
   ends_at: string | null;
   customer: { id: number; name: string; email: string | null; phone: string | null };
+};
+
+/* ---------- Visitors ---------- */
+
+/** expected → here → left. "missed" once the day passed without them; "cancelled" by the member. */
+export type VisitorStatus = "expected" | "here" | "left" | "missed" | "cancelled";
+
+export type Visitor = {
+  id: number;
+  name: string;
+  phone: string | null;
+  purpose: string | null;
+  visit_date: string;
+  code: string;
+  status: VisitorStatus;
+  arrived_at: string | null;
+  left_at: string | null;
+  location: { id: number; name: string } | null;
+  /** Member only: the pass link to share with the guest. */
+  pass_url?: string;
+  /** Staff only. */
+  host?: { id: number; name: string; phone: string | null };
+  signed_in_by?: string | null;
+  /** Registered by the front desk when the guest turned up unannounced. */
+  walk_in: boolean;
+};
+
+/** The pass page a guest opens from the shared link. */
+export type VisitorPass = {
+  name: string;
+  visit_date: string;
+  code: string;
+  status: VisitorStatus;
+  host_name: string;
+  location: { name: string; address: string } | null;
 };

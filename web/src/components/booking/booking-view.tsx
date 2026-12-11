@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CalendarCheck, CalendarX, CircleCheck, Clock, Hourglass, Landmark, MapPin, Ticket, Users } from "lucide-react";
 import { PayPanel } from "@/components/billing/pay-panel";
 import { HoldCountdown } from "@/components/booking/hold-countdown";
+import { AddToCalendar } from "@/components/booking/add-to-calendar";
 import { BookingTracker } from "@/components/booking/booking-tracker";
 import { CancelBooking } from "@/components/booking/cancel-booking";
 import { Stepper } from "@/components/booking/stepper";
@@ -40,6 +41,7 @@ export async function BookingView({ reference, token, paid, inDashboard = false 
   const passHref = inDashboard ? `/dashboard/workspace/${booking.reference}/pass` : `/bookings/${booking.reference}/pass?${new URLSearchParams({ token })}`;
   const headline = headlineFor(booking, holdActive, transferPending, paid, `${inDashboard ? "/dashboard/workspace/book" : "/book"}/${booking.space?.slug ?? ""}`);
   const showCancel = booking.can_cancel && booking.status !== "held";
+  const showCalendar = ["confirmed", "checked_in"].includes(booking.status) && new Date(booking.ends_at) > new Date();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -88,6 +90,20 @@ export async function BookingView({ reference, token, paid, inDashboard = false 
                 </Detail>
               ))}
             </dl>
+            {showCalendar && (
+              <div className="mt-5">
+                <AddToCalendar
+                  event={{
+                    uid: booking.reference,
+                    title: `${booking.space_name}${booking.package_name ? ` (${booking.package_name} package)` : ""} at Reenite`,
+                    starts_at: booking.starts_at,
+                    ends_at: booking.ends_at,
+                    location: [booking.location_name, booking.space?.location?.address, booking.space?.location?.city].filter(Boolean).join(", "),
+                    details: [`Booking ${booking.reference}`, booking.check_in_code ? `Check-in code: ${booking.check_in_code}` : null].filter(Boolean).join("\n"),
+                  }}
+                />
+              </div>
+            )}
             <div className="mt-6 flex items-baseline justify-between gap-4 border-t border-border pt-4">
               <span className="text-sm text-muted">
                 {booking.discount > 0 ? `Total after ${booking.discount_label} (-${formatNaira(booking.discount)})` : "Total"}
@@ -185,6 +201,8 @@ function headlineFor(booking: Booking, holdActive: boolean, transferPending: boo
       return { icon: CalendarCheck, tone: "bg-navy-50 text-foreground", title: "Booking completed", body: "Thanks for working with us. Come back soon." };
     case "pending_approval":
       return { icon: Hourglass, tone: "bg-info-soft text-info", title: "Request received", body: "Our team reviews bookings for this space. We'll email you within one working day, and you'll pay once it's approved." };
+    case "no_show":
+      return { icon: CalendarX, tone: "bg-danger-soft text-danger", title: "Marked as a no-show", body: "We didn't see you for this booking, so the space was released. Book again any time." };
     case "cancelled":
       return { icon: CalendarX, tone: "bg-danger-soft text-danger", title: "Booking cancelled", body: booking.cancel_reason ?? "This booking was cancelled." };
     case "expired":

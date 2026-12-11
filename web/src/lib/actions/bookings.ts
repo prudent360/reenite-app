@@ -231,6 +231,11 @@ export async function endSession(reference: string): Promise<FormState> {
   return adminCall(`/admin/bookings/${reference}/end`, undefined, "Session ended. The customer has been told.");
 }
 
+/** The customer never turned up: frees the rest of the time. Nothing is refunded. */
+export async function markBookingNoShow(reference: string): Promise<FormState> {
+  return adminCall(`/admin/bookings/${reference}/no-show`, undefined, "Marked as a no-show. The space is free again.");
+}
+
 export async function approveBooking(reference: string): Promise<FormState> {
   return adminCall(`/admin/bookings/${reference}/approve`, undefined, "Booking approved. The customer has been asked to pay.");
 }

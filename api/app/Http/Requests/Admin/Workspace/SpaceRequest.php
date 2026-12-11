@@ -40,6 +40,8 @@ class SpaceRequest extends FormRequest
             'capacity' => ['required', 'integer', 'min:1', 'max:10000'],
             'amenities' => ['nullable', 'array', 'max:30'],
             'amenities.*' => ['nullable', 'string', 'max:80'],
+            'highlights' => ['nullable', 'array', 'max:8'],
+            'highlights.*' => ['nullable', 'string', 'max:120'],
             'min_duration_minutes' => ['required', 'integer', 'min:15', 'max:525600'],
             'max_duration_minutes' => ['nullable', 'integer', 'gte:min_duration_minutes', 'max:525600'],
             'buffer_minutes' => ['required', 'integer', 'min:0', 'max:1440'],

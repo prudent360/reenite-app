@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'location_id', 'space_type_id', 'cancellation_policy_id', 'name', 'slug', 'summary', 'description',
-    'capacity', 'amenities', 'package_features', 'hours', 'min_duration_minutes', 'max_duration_minutes', 'buffer_minutes',
+    'capacity', 'amenities', 'highlights', 'package_features', 'hours', 'min_duration_minutes', 'max_duration_minutes', 'buffer_minutes',
     'min_notice_minutes', 'advance_booking_days', 'requires_approval', 'is_active', 'sort_order', 'tour_video_url', 'layout',
 ])]
 class Space extends Model
@@ -33,6 +33,7 @@ class Space extends Model
         return [
             'capacity' => 'integer',
             'amenities' => 'array',
+            'highlights' => 'array',
             'package_features' => 'array',
             'hours' => 'array',
             'min_duration_minutes' => 'integer',

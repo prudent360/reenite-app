@@ -978,7 +978,7 @@ function PodcastStudio({ settings, workspace }: { settings: BookingSettings; wor
             ))}
           </div>
           <ul className="mt-7 space-y-3">
-            {(packages.length > 0 ? studioFeatures.map((feature) => (feature.startsWith("Book by the hour") ? "Choose a package and pay online" : feature)) : studioFeatures).map((feature) => (
+            {(studio?.highlights?.length ? studio.highlights : packages.length > 0 ? studioFeatures.map((feature) => (feature.startsWith("Book by the hour") ? "Choose a package and pay online" : feature)) : studioFeatures).map((feature) => (
               <li key={feature} className="flex items-start gap-2.5 text-[15px] text-foreground">
                 <Check className="mt-0.5 size-4 shrink-0 text-brand-500" strokeWidth={2.5} />
                 {feature}

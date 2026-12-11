@@ -84,6 +84,7 @@ export const customerNav: NavSection[] = [
       { href: "/dashboard/workspace", label: "My bookings", icon: CalendarCheck, tab: true, keywords: "bookings pass check-in code passes membership" },
       { href: "/dashboard/workspace/book", label: "Book a space", icon: Armchair, keywords: "desk office studio event booking" },
       { href: "/dashboard/library", label: "Library", icon: BookOpen, keywords: "books borrow read reading" },
+      { href: "/dashboard/visitors", label: "Visitors", icon: UserRound, keywords: "guest visitor pass reception sign in expecting client meeting" },
       { href: "/dashboard/workspace/waitlist", label: "Waitlist", icon: BellRing, keywords: "waiting full fully booked notify spot" },
       { href: "/dashboard/mailbox", label: "Mailbox", icon: Mailbox, keywords: "virtual office mail letters parcels business address scan forward" },
     ],
@@ -183,6 +184,7 @@ export const adminNav: NavSection[] = [
           { href: "/admin/workspace/plans", label: "Passes & memberships", icon: BadgePercent, permission: "workspace.manage", keywords: "flexible plan membership discount" },
           { href: "/admin/bookings", label: "Bookings", icon: CalendarDays, permission: "bookings.manage", keywords: "check-in calendar" },
           { href: "/admin/workspace/reserved-seats", label: "Reserved seats", icon: Armchair, permission: "bookings.manage", keywords: "hold seat desk member regular reserve keep" },
+          { href: "/admin/visitors", label: "Visitors", icon: UserRound, permission: "bookings.checkin", keywords: "guest visitor reception sign in sign out walk-in front desk" },
           { href: "/admin/library", label: "Library", icon: BookOpen, permission: "bookings.manage", keywords: "books borrow loans requests return overdue" },
           { href: "/admin/sessions", label: "Session monitor", icon: Activity, permission: "bookings.manage", keywords: "live sessions in progress active ending soon late not arrived who is in" },
         ],
@@ -222,6 +224,7 @@ export const adminNav: NavSection[] = [
 
 /** Orders are visible to anyone who can see all orders or just their assigned ones. */
 const permissionAliases: Record<string, string[]> = {
+  "bookings.checkin": ["bookings.checkin", "bookings.manage"],
   "orders.view_assigned": ["orders.view_assigned", "orders.view_all"],
   "consultations.view_assigned": ["consultations.view_assigned", "consultations.manage"],
 };

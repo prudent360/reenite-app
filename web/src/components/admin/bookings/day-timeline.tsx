@@ -9,6 +9,7 @@ const blockTones: Record<BookingStatus, string> = {
   confirmed: "border-success/40 bg-success-soft text-success",
   checked_in: "border-navy-700 bg-navy-900 text-white dark:bg-navy-700",
   completed: "border-border bg-surface-muted text-muted",
+  no_show: "border-danger/40 bg-danger-soft text-danger line-through",
   expired: "border-border bg-surface-muted text-muted",
   cancelled: "border-border bg-surface-muted text-muted",
 };

@@ -7,7 +7,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { TextareaField } from "@/components/ui/form";
 import { DotLoader } from "@/components/ui/loader";
 import { Banknote } from "lucide-react";
-import { approveBooking, cancelBookingAsStaff, checkInBooking, declineBooking, recordBookingPayment } from "@/lib/actions/bookings";
+import { approveBooking, cancelBookingAsStaff, checkInBooking, declineBooking, markBookingNoShow, recordBookingPayment } from "@/lib/actions/bookings";
 import { RecordPaymentForm } from "@/components/admin/finance/record-payment-form";
 import { TransferDialog } from "@/components/admin/bookings/booking-row-actions";
 import type { Booking, FormState } from "@/lib/types";
@@ -58,6 +58,17 @@ export function BookingAdminActions({ booking, canManage }: { booking: Booking; 
           {booking.status === "confirmed" && (
             <Button onClick={() => run(() => checkInBooking(booking.reference))} disabled={pending}>
               Check in
+            </Button>
+          )}
+          {booking.can_mark_no_show && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (window.confirm(`Mark ${booking.customer?.name ?? "this customer"} as a no-show? The space is released and nothing is refunded.`)) run(() => markBookingNoShow(booking.reference));
+              }}
+              disabled={pending}
+            >
+              Mark as no-show
             </Button>
           )}
           {canManage && booking.status === "pending_approval" && (

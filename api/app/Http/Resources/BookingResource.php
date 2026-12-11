@@ -21,6 +21,11 @@ class BookingResource extends JsonResource
     public ?int $refundPreview = null;
 
     /**
+     * Set by the admin controller: how many of this customer's bookings were no-shows.
+     */
+    public ?int $customerNoShows = null;
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -55,6 +60,9 @@ class BookingResource extends JsonResource
             'check_in_code' => $codeVisible ? $this->check_in_code : null,
             'checked_in_at' => $this->checked_in_at?->toIso8601String(),
             'checked_in_via' => $this->checked_in_via,
+            'no_show_at' => $this->no_show_at?->toIso8601String(),
+            'can_mark_no_show' => $this->status === BookingStatus::Confirmed && $this->starts_at->isPast(),
+            'customer_no_shows' => $this->when($this->customerNoShows !== null, $this->customerNoShows),
             'space_name' => $this->space_name,
             'location_name' => $this->location_name,
             'cancellation_policy' => $this->policy_snapshot['summary'] ?? [],
@@ -95,6 +103,8 @@ class BookingResource extends JsonResource
                 'is_guest' => $this->user->isGuest(),
             ]),
             'checked_in_by' => $this->whenLoaded('checkedInBy', fn () => $this->checkedInBy?->name),
+            // Who marked it as a no-show; empty when it was marked automatically.
+            'no_show_by' => $this->whenLoaded('noShowBy', fn () => $this->noShowBy?->name),
             // The staff member who added it for the customer; empty when the customer booked.
             'created_by' => $this->whenLoaded('createdBy', fn () => $this->createdBy?->name),
             'created_at' => $this->created_at?->toIso8601String(),

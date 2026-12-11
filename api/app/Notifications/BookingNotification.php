@@ -7,6 +7,8 @@ use App\Models\Booking;
 use App\Models\User;
 use App\Support\FrontendLinks;
 use App\Support\Money;
+use App\Workspace\BookingCalendar;
+use Illuminate\Notifications\Messages\MailMessage;
 
 /**
  * Booking emails. One class serves every booking template; the template decides the wording.
@@ -34,6 +36,19 @@ class BookingNotification extends TemplatedNotification
             'cancellation_policy' => implode(' ', $this->booking->policy_snapshot['summary'] ?? []) ?: 'Contact us to change or cancel.',
             'email' => $notifiable->email,
         ];
+    }
+
+    /**
+     * Confirmations and reminders carry a calendar invite.
+     */
+    public function toMail(User $notifiable): MailMessage
+    {
+        $message = parent::toMail($notifiable);
+        if (in_array($this->key, [EmailTemplateKey::BookingConfirmed, EmailTemplateKey::BookingReminder], true)) {
+            $message->attachData(BookingCalendar::ics($this->booking), BookingCalendar::filename($this->booking), ['mime' => 'text/calendar; charset=utf-8; method=PUBLISH']);
+        }
+
+        return $message;
     }
 
     protected function actionUrl(User $notifiable): string
