@@ -78,6 +78,7 @@ export default async function HomePage() {
       <SpacesSection settings={bookingSettings} workspace={workspace} />
       <TourSection settings={bookingSettings} />
       <PodcastStudio settings={bookingSettings} workspace={workspace} />
+      <GamingSection settings={bookingSettings} workspace={workspace} />
       <ServiceAreas />
       <LegalExpertsSection />
       <HowServicesWork />
@@ -1040,6 +1041,84 @@ const community = [
   { icon: Coffee, title: "Café", body: "Freshly brewed coffee, parfaits and chilled drinks while you work." },
   { icon: BookOpen, title: "Library", body: "Books on business, productivity and tech. Read on site or take one home." },
 ];
+
+/* ---------- PS5 gaming ---------- */
+
+/** The games space set up in Admin > Workspace (type "Gaming") that has games on offer, if any. */
+function gamingSpace(workspace: WorkspaceCatalogue | null): Space | null {
+  const spaces = (workspace?.locations ?? []).flatMap((location) => (location.spaces ?? []) as Space[]);
+  return spaces.find((space) => (space.games ?? []).some((game) => game.is_active)) ?? null;
+}
+
+/** Shown once the PS5 has games on offer; the games and prices come from Admin > Workspace > Spaces. */
+function GamingSection({ settings, workspace }: { settings: BookingSettings; workspace: WorkspaceCatalogue | null }) {
+  const space = gamingSpace(workspace);
+  if (!space) return null;
+  const games = (space.games ?? []).filter((game) => game.is_active);
+  const from = Math.min(...games.map((game) => game.price));
+  const href = bookingHref(settings, `/${space.slug}`);
+  const perks = [`Up to ${space.capacity} ${space.capacity === 1 ? "player" : "players"}`, "Pick your game, book by the hour", "Controllers charged and ready", "Pay online, no queue"];
+
+  return (
+    <section id="gaming" className="scroll-mt-20 bg-navy-900 text-white">
+      <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
+        <div data-reveal="" className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-end">
+          <div>
+            <p className="inline-flex items-center gap-2 font-semibold text-brand-400">
+              <Gamepad2 className="size-5" /> PS5 Gaming
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold leading-[1.15] tracking-tight sm:text-[2.6rem]">Game on at Reenite</h2>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/70">
+              Bring your friends and take over our PS5. Choose a game, pick your time and play for as long as you book.
+            </p>
+          </div>
+          <div>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {perks.map((perk) => (
+                <li key={perk} className="flex items-start gap-2.5 text-[15px] text-white/90">
+                  <Check className="mt-0.5 size-4 shrink-0 text-brand-400" strokeWidth={2.5} />
+                  {perk}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <a href={href} className={buttonClasses({ size: "lg" })}>
+                Book the PS5
+              </a>
+              <p className="text-white/70">
+                From <span className="font-display text-xl font-bold text-white">{formatNaira(from)}</span> an hour
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <h3 className="mt-16 text-sm font-semibold uppercase tracking-wider text-white/60">Games you can play</h3>
+        <ul data-stagger="" className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {games.map((game) => (
+            <li key={game.id}>
+              <a
+                href={`${href}?game=${game.id}`}
+                className="group flex h-full items-center gap-4 rounded-[14px] border border-white/10 bg-white/5 p-4 transition hover:border-brand-400/60 hover:bg-white/10"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-brand-500/15 text-brand-400 transition group-hover:bg-brand-500 group-hover:text-white">
+                  <Gamepad2 className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{game.name}</span>
+                  {game.description && <span className="block truncate text-sm text-white/60">{game.description}</span>}
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-bold tabular-nums">{formatNaira(game.price)}</span>
+                  <span className="block text-xs text-white/60">per hour</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 function CommunityRow() {
   return (

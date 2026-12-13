@@ -39,19 +39,21 @@ export const bookingTones: Record<BookingStatus, "warning" | "info" | "success" 
 };
 
 /** Booking form values carried in a link, e.g. "Need more time?" or a "finish your booking" email. */
-export type BookingPreset = { date?: string; start_time?: string; rate_unit?: RateUnit; quantity?: number };
+export type BookingPreset = { date?: string; start_time?: string; rate_unit?: RateUnit; quantity?: number; game_id?: number };
 
-/** Reads ?date=YYYY-MM-DD&start=HH:MM&unit=hour&qty=1, ignoring anything malformed. */
+/** Reads ?date=YYYY-MM-DD&start=HH:MM&unit=hour&qty=1&game=3, ignoring anything malformed. */
 export function bookingPreset(query: Record<string, string | string[] | undefined>): BookingPreset {
   const value = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : undefined);
   const date = value("date");
   const start = value("start");
   const unit = value("unit");
   const quantity = Number(value("qty"));
+  const game = Number(value("game"));
   return {
     ...(date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { date } : {}),
     ...(start && /^\d{2}:\d{2}$/.test(start) ? { start_time: start } : {}),
     ...(unit && ["hour", "day", "week", "month"].includes(unit) ? { rate_unit: unit as RateUnit } : {}),
     ...(Number.isInteger(quantity) && quantity > 0 && quantity <= 24 ? { quantity } : {}),
+    ...(Number.isInteger(game) && game > 0 ? { game_id: game } : {}),
   };
 }

@@ -65,7 +65,8 @@ export function BookForm({
   // Games spaces (the PS5) are booked by the hour at the chosen game's price.
   const games = byPackage ? [] : (space.games ?? []).filter((item) => item.is_active);
   const byGame = games.length > 0;
-  const [gameId, setGameId] = useState<number | null>(games[0]?.id ?? null);
+  // A game chosen on the homepage (?game=) is selected; otherwise the first.
+  const [gameId, setGameId] = useState<number | null>(games.find((item) => item.id === preset?.game_id)?.id ?? games[0]?.id ?? null);
   const chosenGame = games.find((item) => item.id === gameId) ?? null;
   const rates = byGame
     ? [{ unit: "hour" as RateUnit, price: (chosenGame ?? games[0]).price, is_active: true }]

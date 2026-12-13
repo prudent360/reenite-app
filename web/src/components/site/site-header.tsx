@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArrowUpRight, Building2, ChevronDown, GraduationCap, ListChecks, MapPinned, MessageCircle, Mic, Newspaper, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Building2, ChevronDown, Gamepad2, GraduationCap, ListChecks, MapPinned, MessageCircle, Mic, Newspaper, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,7 @@ type NavEntry = NavLink | { label: string; children: NavLink[] };
 const solutions: NavLink[] = [
   { href: "/#virtual-address", label: "Virtual address", icon: MapPinned, description: "A business address for CAC filing" },
   { href: "/#podcast", label: "Podcast studio", icon: Mic, description: "Record your show in a real studio" },
+  { href: "/#gaming", label: "PS5 gaming", icon: Gamepad2, description: "Pick a game and play by the hour" },
   { href: "/scholarships", label: "Scholarships", icon: GraduationCap, description: "Tech training on a scholarship" },
 ];
 

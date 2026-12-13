@@ -71,7 +71,7 @@ async function Wizard({ slug, preset }: { slug: string; preset: BookingPreset })
   if ((await getOptionalUser())?.type === "customer") {
     // Signed-in customers book inside their dashboard, with the same date and time.
     const query = new URLSearchParams(
-      Object.entries({ date: preset.date, start: preset.start_time, unit: preset.rate_unit, qty: preset.quantity?.toString() }).filter((entry): entry is [string, string] => Boolean(entry[1])),
+      Object.entries({ date: preset.date, start: preset.start_time, unit: preset.rate_unit, qty: preset.quantity?.toString(), game: preset.game_id?.toString() }).filter((entry): entry is [string, string] => Boolean(entry[1])),
     ).toString();
     redirect(`/dashboard/workspace/book/${encodeURIComponent(slug)}${query ? `?${query}` : ""}`);
   }
