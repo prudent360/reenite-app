@@ -18,6 +18,18 @@ const story = [
   "Around that work we built a home for people building things in Uyo: a coworking space, a podcast studio, events and an academy that trains the next generation of tech talent.",
 ];
 
+/* The founder. Edit his details and bio here. */
+const founder = {
+  name: "Ifiokobong Akpan",
+  role: "Founder & CEO, Reenite Spaces",
+  photo: "/images/about/founder.jpg",
+  bio: [
+    "Ifiokobong Akpan is a Nigerian technology entrepreneur, data scientist and educator.",
+    "He holds a degree in Civil Engineering from the University of Nigeria, Nsukka, and an MSc in Artificial Intelligence and Data Science, with Distinction, from the University of Hull in the United Kingdom.",
+    "He founded Reenite Spaces to give people building things in Uyo everything they need in one place: help registering and running their businesses, a place to work, a studio to record in and an academy that trains the next generation of tech talent.",
+  ],
+};
+
 const offerings = [
   { icon: Building2, title: "Business registration", body: "Business names, companies and NGOs registered with CAC.", href: "/services#business-registration" },
   { icon: Calculator, title: "Tax and compliance", body: "TIN, VAT, PAYE, annual returns and tax clearance.", href: "/services#tax-compliance" },
@@ -51,6 +63,32 @@ export default function AboutPage() {
             {story.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="founder" className="border-t border-border bg-surface">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_1.2fr] lg:gap-16 lg:px-8">
+          <div className="relative mx-auto aspect-square w-full max-w-md overflow-hidden rounded-md bg-brand-500 lg:max-w-none">
+            <Image
+              src={founder.photo}
+              alt={founder.name ? `${founder.name}, ${founder.role}` : `The ${founder.role}`}
+              fill
+              sizes="(min-width: 1024px) 520px, (min-width: 640px) 448px, 100vw"
+              className="object-cover"
+            />
+          </div>
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Meet the founder</p>
+            <h2 className="mt-3 text-3xl font-semibold leading-[1.15] tracking-tight text-foreground sm:text-4xl">
+              {founder.name || "The person behind Reenite"}
+            </h2>
+            <p className="mt-2 text-lg font-medium text-foreground/80">{founder.role}</p>
+            <div className="mt-6 space-y-5 text-lg leading-relaxed text-muted">
+              {founder.bio.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
           </div>
         </div>
       </section>
