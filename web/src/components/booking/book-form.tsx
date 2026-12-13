@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, Check, Clock, Minus, Package, Plus, ShieldCheck, Ticket, TicketPercent, Users, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, Check, Clock, Gamepad2, Minus, Package, Plus, ShieldCheck, Ticket, TicketPercent, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, Card, CardHeader } from "@/components/ui/card";
 import { TextField, TextareaField } from "@/components/ui/form";
@@ -58,11 +58,18 @@ export function BookForm({
   passPlans?: PassPlan[];
 }) {
   const router = useRouter();
-  const rates = (space.rates ?? []).filter((rate) => rate.is_active);
   const shared = space.type?.booking_mode === "shared";
   // Spaces with packages (e.g. the podcast studio) are booked by package: one session of a set length.
   const packages = (space.packages ?? []).filter((item) => item.is_active);
   const byPackage = packages.length > 0;
+  // Games spaces (the PS5) are booked by the hour at the chosen game's price.
+  const games = byPackage ? [] : (space.games ?? []).filter((item) => item.is_active);
+  const byGame = games.length > 0;
+  const [gameId, setGameId] = useState<number | null>(games[0]?.id ?? null);
+  const chosenGame = games.find((item) => item.id === gameId) ?? null;
+  const rates = byGame
+    ? [{ unit: "hour" as RateUnit, price: (chosenGame ?? games[0]).price, is_active: true }]
+    : (space.rates ?? []).filter((rate) => rate.is_active);
 
   const [unit, setUnit] = useState<RateUnit>(() => (preset?.rate_unit && rates.some((rate) => rate.unit === preset.rate_unit) ? preset.rate_unit : (rates[0]?.unit ?? "hour")));
   const [quantity, setQuantity] = useState(() => preset?.quantity ?? (unit === "hour" ? Math.max(1, Math.round(space.min_duration_minutes / 60)) : 1));
@@ -145,13 +152,14 @@ export function BookForm({
       rate_unit: byPackage ? "package" : unit,
       quantity: byPackage ? 1 : quantity,
       package_id: byPackage ? packageId : null,
+      game_id: byGame ? gameId : null,
       seats,
       seat_ids: choosing && seatsMissing === 0 ? validPicks : [],
       addons: Object.entries(addons).filter(([, count]) => count > 0).map(([id, count]) => ({ id: Number(id), quantity: count })),
       use_pass: usePass,
       coupon_code: couponCode,
     }),
-    [space.slug, date, unit, byPackage, packageId, chosenStart, quantity, seats, choosing, seatsMissing, validPicks, addons, usePass, couponCode],
+    [space.slug, date, unit, byPackage, packageId, byGame, gameId, chosenStart, quantity, seats, choosing, seatsMissing, validPicks, addons, usePass, couponCode],
   );
 
   // Live price whenever the booking changes and is complete enough to price.
@@ -234,6 +242,13 @@ export function BookForm({
           <div className="space-y-4 p-5 sm:p-6">
             {shownQuote && (
               <dl className="space-y-1.5 text-sm">
+                {chosenGame && (
+                  <div className="flex items-center gap-2 text-foreground">
+                    <Gamepad2 className="size-4 text-muted" />
+                    <dt className="sr-only">Game</dt>
+                    <dd>{chosenGame.name}</dd>
+                  </div>
+                )}
                 {chosenPackage && (
                   <div className="flex items-center gap-2 text-foreground">
                     <Package className="size-4 text-muted" />
@@ -384,6 +399,7 @@ export function BookForm({
   function timeStep() {
     return (
       <>
+        {byGame && gameCard()}
         {byPackage ? packageCard() : durationCard()}
 
         <Card>
@@ -519,7 +535,7 @@ export function BookForm({
           </div>
 
           {/* Already holding a pass for this? The summary offers to use it instead. */}
-          {!shownQuote?.eligible_pass && <FlexPassOffer plans={passesFor(passPlans, space)} signedIn={user !== null} />}
+          {!shownQuote?.eligible_pass && !byGame && <FlexPassOffer plans={passesFor(passPlans, space)} signedIn={user !== null} />}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1.5">
@@ -554,6 +570,47 @@ export function BookForm({
           </div>
 
           {peopleField()}
+        </div>
+      </Card>
+    );
+  }
+
+  /** Games spaces (the PS5): pick what to play; each game has its own price per hour. */
+  function gameCard() {
+    return (
+      <Card>
+        <CardHeader title="Choose a game" description="Each game has its own price per hour." />
+        <div className="space-y-3 p-5 sm:p-6">
+          <div className="grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Game">
+            {games.map((item) => {
+              const selected = item.id === gameId;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setGameId(item.id)}
+                  className={cn("flex items-start gap-3 rounded-xl border p-3.5 text-left transition", selected ? "border-brand-500 ring-1 ring-brand-500" : "border-border hover:border-navy-200")}
+                >
+                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", selected ? "bg-brand-500 text-white" : "bg-surface-muted text-muted")}>
+                    <Gamepad2 className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="font-semibold text-foreground">{item.name}</span>
+                      <span className="shrink-0 text-sm font-bold tabular-nums text-foreground">
+                        {formatNaira(item.price)}
+                        <span className="font-normal text-muted">/hr</span>
+                      </span>
+                    </span>
+                    {item.description && <span className="mt-0.5 block text-[13px] text-muted">{item.description}</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {fieldError("game_id") && <p className="text-[13px] text-danger">{fieldError("game_id")}</p>}
         </div>
       </Card>
     );

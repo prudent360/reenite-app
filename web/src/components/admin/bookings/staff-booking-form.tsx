@@ -45,7 +45,7 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
 
   const [spaceSlug, setSpaceSlug] = useState(spaces[0]?.slug ?? "");
   const space = spaces.find((item) => item.slug === spaceSlug) ?? null;
-  const [unit, setUnit] = useState<RateUnit>(space?.rates[0]?.unit ?? "hour");
+  const [unit, setUnit] = useState<RateUnit>((space?.games.length ?? 0) > 0 ? "hour" : (space?.rates[0]?.unit ?? "hour"));
   const [date, setDate] = useState(today);
   const [startTime, setStartTime] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -55,6 +55,9 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
   // Spaces with packages (e.g. the podcast studio) are booked by package instead of their rates.
   const [packageId, setPackageId] = useState<number | null>(space?.packages[0]?.id ?? null);
   const byPackage = (space?.packages.length ?? 0) > 0;
+  // Games spaces (the PS5) are booked by the hour at the chosen game's price.
+  const [gameId, setGameId] = useState<number | null>(space?.games[0]?.id ?? null);
+  const byGame = !byPackage && (space?.games.length ?? 0) > 0;
 
   const [settlement, setSettlement] = useState<StaffBookingSettlement | null>(null);
   const [paidOn, setPaidOn] = useState(today);
@@ -87,13 +90,14 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
             rate_unit: byPackage ? "package" : unit,
             quantity: byPackage ? 1 : quantity,
             package_id: byPackage ? packageId : null,
+            game_id: byGame ? gameId : null,
             seats,
             addons: Object.entries(addons).filter(([, count]) => count > 0).map(([id, count]) => ({ id: Number(id), quantity: count })),
             use_pass: usePass,
             customer_id: customer?.id ?? null,
           }
         : null,
-    [space, date, needsStart, startTime, unit, byPackage, packageId, quantity, seats, addons, usePass, customer],
+    [space, date, needsStart, startTime, unit, byPackage, packageId, byGame, gameId, quantity, seats, addons, usePass, customer],
   );
 
   // Live price whenever the booking changes and is complete enough to price.
@@ -132,7 +136,10 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
     setUsePass(false);
     setSeats((value) => Math.min(value, next?.capacity ?? 1));
     setPackageId(next?.packages[0]?.id ?? null);
-    if (next && !next.rates.some((rate) => rate.unit === unit)) {
+    setGameId(next?.games[0]?.id ?? null);
+    if (next && next.games.length > 0) {
+      setUnit("hour");
+    } else if (next && !next.rates.some((rate) => rate.unit === unit)) {
       setUnit(next.rates[0]?.unit ?? "hour");
       setQuantity(1);
     }
@@ -303,6 +310,27 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
                 </button>
               ))}
             </div>
+          ) : byGame ? (
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Game">
+              {current.games.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={gameId === item.id}
+                  onClick={() => setGameId(item.id)}
+                  className={cn("rounded-xl border p-3 text-left transition", gameId === item.id ? "border-brand-500 ring-1 ring-brand-500" : "border-border hover:border-navy-200")}
+                >
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-semibold text-foreground">{item.name}</span>
+                    <span className="text-sm font-bold tabular-nums text-foreground">
+                      {formatNaira(item.price)}
+                      <span className="font-normal text-muted">/hr</span>
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
           ) : (
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Book by">
             {current.rates.map((rate) => (
@@ -327,6 +355,7 @@ export function StaffBookingForm({ options }: { options: StaffBookingOptions }) 
           </div>
           )}
           {fieldError("package_id") && <p className="text-[13px] text-danger">{fieldError("package_id")?.[0]}</p>}
+          {fieldError("game_id") && <p className="text-[13px] text-danger">{fieldError("game_id")?.[0]}</p>}
 
           <div className={cn("grid gap-4", byPackage ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
             <TextField

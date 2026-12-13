@@ -67,6 +67,7 @@ export async function BookingView({ reference, token, paid, inDashboard = false 
             <p className="text-lg font-bold text-foreground">
               {booking.space_name}
               {booking.package_name && <span className="font-semibold text-muted"> · {booking.package_name} package</span>}
+              {booking.game_name && <span className="font-semibold text-muted"> · {booking.game_name}</span>}
             </p>
             <p className="mt-0.5 font-mono text-xs text-muted">{booking.reference}</p>
             <dl className="mt-5 space-y-2.5 text-[15px]">
@@ -95,7 +96,7 @@ export async function BookingView({ reference, token, paid, inDashboard = false 
                 <AddToCalendar
                   event={{
                     uid: booking.reference,
-                    title: `${booking.space_name}${booking.package_name ? ` (${booking.package_name} package)` : ""} at Reenite`,
+                    title: `${booking.space_name}${booking.package_name ? ` (${booking.package_name} package)` : booking.game_name ? ` (${booking.game_name})` : ""} at Reenite`,
                     starts_at: booking.starts_at,
                     ends_at: booking.ends_at,
                     location: [booking.location_name, booking.space?.location?.address, booking.space?.location?.city].filter(Boolean).join(", "),

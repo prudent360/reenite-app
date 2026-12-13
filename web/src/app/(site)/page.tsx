@@ -6,6 +6,7 @@ import {
   Armchair,
   DoorClosed,
   PartyPopper,
+  Gamepad2,
   BadgeCheck,
   Bell,
   Building2,
@@ -518,6 +519,7 @@ const spaceIcons: Record<string, typeof Mic> = {
   "meeting-room": Building2,
   "podcast-studio": Mic,
   "event-space": PartyPopper,
+  gaming: Gamepad2,
 };
 
 const rateUnits: Record<string, string> = { hour: "an hour", day: "a day", week: "a week", month: "a month" };
@@ -557,6 +559,8 @@ function homeSpaces(workspace: WorkspaceCatalogue | null, settings: BookingSetti
     const rate = rates.find((item) => item.unit === "hour") ?? [...rates].sort((x, y) => x.price - y.price)[0];
     const packages = (space.packages ?? []).filter((item) => item.is_active);
     const fromPackage = packages.length > 0 ? Math.min(...packages.map((item) => item.price)) : null;
+    const games = (space.games ?? []).filter((item) => item.is_active);
+    const fromGame = fromPackage === null && games.length > 0 ? Math.min(...games.map((item) => item.price)) : null;
     const type = space.type?.slug ?? "";
     return {
       key: space.slug,
@@ -565,8 +569,8 @@ function homeSpaces(workspace: WorkspaceCatalogue | null, settings: BookingSetti
       photo: space.photo_url ?? stockSpacePhotos[type] ?? null,
       icon: spaceIcons[type] ?? Armchair,
       capacity: space.capacity,
-      price: fromPackage ?? rate?.price ?? null,
-      unit: fromPackage !== null ? "a session" : rate ? (rateUnits[rate.unit] ?? `per ${rate.unit}`) : "",
+      price: fromPackage ?? fromGame ?? rate?.price ?? null,
+      unit: fromPackage !== null ? "a session" : fromGame !== null ? "an hour" : rate ? (rateUnits[rate.unit] ?? `per ${rate.unit}`) : "",
       href: bookingHref(settings, `/${space.slug}`),
     };
   });

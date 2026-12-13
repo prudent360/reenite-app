@@ -89,14 +89,15 @@ class BookingService
      * and the time may already have passed.
      *
      * Spaces with active packages are booked by package (`package_id`): one session at the package's
-     * price and length, instead of a rate. Passes don't cover packages.
+     * price and length, instead of a rate. Passes don't cover packages. Spaces with active games
+     * (the PS5) are booked by the hour with a game chosen (`game_id`), at that game's hourly price.
      *
-     * @param  array{date: string, start_time?: string|null, rate_unit: string, quantity: int, seats: int, seat_ids?: list<int>|null, addons?: list<array{id: int, quantity: int}>, use_pass?: bool, pass_id?: int, walk_in?: bool, staff?: bool, package_id?: int|null}  $input
+     * @param  array{date: string, start_time?: string|null, rate_unit: string, quantity: int, seats: int, seat_ids?: list<int>|null, addons?: list<array{id: int, quantity: int}>, use_pass?: bool, pass_id?: int, walk_in?: bool, staff?: bool, package_id?: int|null, game_id?: int|null}  $input
      * @return array<string, mixed>
      */
     public function quote(Space $space, array $input, ?User $customer, ?int $ignoreBookingId = null): array
     {
-        $space->loadMissing(['location', 'type', 'cancellationPolicy', 'rates', 'addons', 'packages']);
+        $space->loadMissing(['location', 'type', 'cancellationPolicy', 'rates', 'addons', 'packages', 'games']);
         abort_unless($space->is_active && $space->location->is_active && $space->type->is_active, 404);
         $byStaff = (bool) ($input['staff'] ?? false);
         if (($input['walk_in'] ?? false) || $byStaff) {
@@ -110,7 +111,9 @@ class BookingService
         }
 
         $package = null;
+        $game = null;
         $packages = $space->packages->where('is_active', true);
+        $games = $space->games->where('is_active', true);
         if ($packages->isNotEmpty()) {
             $package = $packages->firstWhere('id', (int) ($input['package_id'] ?? 0));
             if (! $package) {
@@ -119,6 +122,17 @@ class BookingService
             $input['rate_unit'] = SpaceRate::PACKAGE;
             $input['quantity'] = 1;
             $input['use_pass'] = false;
+        } elseif ($games->isNotEmpty()) {
+            // Games spaces are booked by the hour at the chosen game's price. Passes don't cover games.
+            $game = $games->firstWhere('id', (int) ($input['game_id'] ?? 0));
+            if (! $game) {
+                throw ValidationException::withMessages(['game_id' => "Choose a game to play on {$space->name}."]);
+            }
+            if ($input['rate_unit'] !== 'hour') {
+                throw ValidationException::withMessages(['rate_unit' => "{$space->name} is booked by the hour."]);
+            }
+            $input['use_pass'] = false;
+            $rate = new SpaceRate(['unit' => 'hour', 'price' => $game->price, 'is_active' => true]);
         } else {
             $rate = $space->rates->first(fn ($rate) => $rate->unit === $input['rate_unit'] && $rate->is_active);
             if (! $rate) {
@@ -146,7 +160,7 @@ class BookingService
             $people = $space->isShared() ? $seats : 1;
             $subtotal = $rate->price * $quantity * $people;
             $lines = [[
-                'label' => $space->name.' · '.$quantity.' '.str($input['rate_unit'])->plural($quantity).($people > 1 ? " × {$people} people" : ''),
+                'label' => $space->name.($game ? " · {$game->name}" : '').' · '.$quantity.' '.str($input['rate_unit'])->plural($quantity).($people > 1 ? " × {$people} people" : ''),
                 'amount' => $subtotal,
             ]];
         }
@@ -179,7 +193,7 @@ class BookingService
         $discount = 0;
         $discountLabel = null;
         $pass = null;
-        $credits = $this->creditsNeeded($input['rate_unit'], $startsAt, $endsAt, $space);
+        $credits = $game ? null : $this->creditsNeeded($input['rate_unit'], $startsAt, $endsAt, $space);
         $eligiblePass = $customer && $credits !== null ? $this->usablePass($customer, $space, $startsAt, $endsAt, $credits, $input['pass_id'] ?? null) : null;
         $creditsNeeded = $eligiblePass ? ($eligiblePass->credit_type === 'hours' ? $credits['hours'] : $credits['days']) : 0;
 
@@ -204,6 +218,7 @@ class BookingService
             'ends_at' => $endsAt,
             'rate_unit' => $input['rate_unit'],
             'package' => $package,
+            'game' => $game,
             'quantity' => $quantity,
             'seats' => $seats,
             'seat_ids' => $seatIds,
@@ -376,6 +391,8 @@ class BookingService
             'customer_pass_id' => $quote['pass']?->id,
             'space_package_id' => $quote['package']?->id,
             'package_name' => $quote['package']?->name,
+            'space_game_id' => $quote['game']?->id,
+            'game_name' => $quote['game']?->name,
             'status' => $status,
             'starts_at' => $quote['starts_at'],
             'ends_at' => $quote['ends_at'],
@@ -487,7 +504,7 @@ class BookingService
             }
             $locked->update(['status' => BookingStatus::Held, 'hold_expires_at' => now()->addHours(self::APPROVED_HOLD_HOURS)]);
             $locked->load('addons');
-            $lines = [['label' => $locked->space_name.' · '.($locked->package_name ? "{$locked->package_name} package" : $locked->quantity.' '.str($locked->rate_unit)->plural($locked->quantity)), 'amount' => $locked->subtotal]];
+            $lines = [['label' => $locked->space_name.($locked->game_name ? " · {$locked->game_name}" : '').' · '.($locked->package_name ? "{$locked->package_name} package" : $locked->quantity.' '.str($locked->rate_unit)->plural($locked->quantity)), 'amount' => $locked->subtotal]];
             foreach ($locked->addons as $addon) {
                 $lines[] = ['label' => $addon->name, 'amount' => $addon->total];
             }

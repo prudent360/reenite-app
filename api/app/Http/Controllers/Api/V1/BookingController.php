@@ -275,6 +275,8 @@ class BookingController extends Controller
             'rate_unit' => ['required', 'string', Rule::in([...SpaceRate::UNITS, SpaceRate::PACKAGE])],
             // Required by spaces that are booked by package (checked when pricing).
             'package_id' => ['nullable', 'integer'],
+            // Required by spaces with games (checked when pricing).
+            'game_id' => ['nullable', 'integer'],
             'quantity' => ['required', 'integer', 'min:1', 'max:90'],
             'seats' => ['required', 'integer', 'min:1', 'max:1000'],
             // Optional: the seats picked on a hot desk with named seats. Empty means "any free seat".

@@ -110,6 +110,7 @@ export function SpacePicker({
             const active = selected === space.slug;
             const rates = (space.rates ?? []).filter((rate) => rate.is_active);
             const packages = (space.packages ?? []).filter((item) => item.is_active);
+            const games = (space.games ?? []).filter((item) => item.is_active);
             return (
               <button
                 key={space.id}
@@ -139,7 +140,14 @@ export function SpacePicker({
                       <span className="font-semibold text-brand-600">{formatNaira(Math.min(...packages.map((item) => item.price)))}</span>
                     </span>
                   )}
-                  {packages.length === 0 && rates.map((rate) => (
+                  {packages.length === 0 && games.length > 0 && (
+                    <span>
+                      <span className="text-muted">{games.length} {games.length === 1 ? "game" : "games"} from </span>
+                      <span className="font-semibold text-brand-600">{formatNaira(Math.min(...games.map((item) => item.price)))}</span>
+                      <span className="text-muted">/hr</span>
+                    </span>
+                  )}
+                  {packages.length === 0 && games.length === 0 && rates.map((rate) => (
                     <span key={rate.unit}>
                       <span className="font-semibold text-brand-600">{formatNaira(rate.price)}</span>
                       <span className="text-muted">/{per[rate.unit]}</span>

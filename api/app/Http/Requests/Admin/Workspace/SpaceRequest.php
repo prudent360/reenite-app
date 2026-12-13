@@ -76,7 +76,7 @@ class SpaceRequest extends FormRequest
     {
         return [function (Validator $validator) {
             $space = $this->route('space');
-            $hasPackages = $space instanceof Space && $space->packages()->where('is_active', true)->exists();
+            $hasPackages = $space instanceof Space && ($space->packages()->where('is_active', true)->exists() || $space->games()->where('is_active', true)->exists());
             $hasRate = collect($this->input('rates', []))->contains(fn ($rate) => is_array($rate) && ($rate['is_active'] ?? true));
             if (! $hasRate && ! $hasPackages) {
                 $validator->errors()->add('rates', 'Add at least one price, or set up packages for this space.');

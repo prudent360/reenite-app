@@ -177,6 +177,10 @@ export function SpaceForm({ space, options, defaultLocationId }: { space?: Space
             description={
               (space?.packages ?? []).some((item) => item.is_active)
                 ? "This space is booked by package (see Packages below), so these prices aren't offered. They're used again if you remove the packages."
+                : (space?.games ?? []).some((item) => item.is_active)
+                  ? "Customers pay the price of the game they pick (see Games below), so these prices aren't offered. They're used again if you remove the games."
+                  : type?.slug === "gaming"
+                    ? "Add an hourly price to create the space, then list your games below, each with its own price per hour."
                 : shared
                   ? "Per seat. Tick the ways customers can book."
                   : "Tick the ways customers can book this space."

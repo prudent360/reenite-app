@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
+import { GameManager } from "@/components/admin/workspace/game-manager";
 import { PackageManager } from "@/components/admin/workspace/package-manager";
 import { SeatManager } from "@/components/admin/workspace/seat-manager";
 import { SpaceForm } from "@/components/admin/workspace/space-form";
@@ -37,15 +38,15 @@ async function Editor({ id }: { id: string }) {
     throw error;
   }
   // Shared spaces (hot desks) can have named seats that customers choose from.
+  // Games spaces (the PS5) list their games; other spaces can sell packages.
+  const gaming = space.type?.slug === "gaming" || (space.games ?? []).length > 0;
   const seats = space.type?.booking_mode === "shared" ? (await api<{ data: SpaceSeat[] }>(`/admin/workspace/spaces/${space.id}/seats`)).data : null;
 
   return (
     <>
       <title>{`${space.name} | Reenite Admin`}</title>
       <SpaceForm key={space.id} space={space} options={options} />
-      <div className="mt-6">
-        <PackageManager key={`packages-${space.id}`} space={space} />
-      </div>
+      <div className="mt-6">{gaming ? <GameManager key={`games-${space.id}`} space={space} /> : <PackageManager key={`packages-${space.id}`} space={space} />}</div>
       {seats && (
         <div className="mt-6">
           <SeatManager space={space} seats={seats} />

@@ -20,7 +20,11 @@ class BookingCalendar
     {
         $booking->loadMissing('space.location');
         $location = $booking->space?->location;
-        $title = ($booking->package_name ? "{$booking->space_name} ({$booking->package_name} package)" : $booking->space_name).' at '.config('app.name');
+        $title = match (true) {
+            (bool) $booking->package_name => "{$booking->space_name} ({$booking->package_name} package)",
+            (bool) $booking->game_name => "{$booking->space_name} ({$booking->game_name})",
+            default => $booking->space_name,
+        }.' at '.config('app.name');
         $address = $location ? trim("{$booking->location_name}, {$location->address}, {$location->city}", ', ') : (string) $booking->location_name;
         $details = implode("\n", array_filter([
             "Booking {$booking->reference}",

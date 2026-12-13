@@ -26,7 +26,7 @@ class SpaceController extends Controller
         $request->validate(['location_id' => ['nullable', 'integer'], 'space_type_id' => ['nullable', 'integer']]);
 
         $spaces = Space::query()
-            ->with(['location', 'type', 'rates', 'packages'])
+            ->with(['location', 'type', 'rates', 'packages', 'games'])
             ->when($request->filled('location_id'), fn ($query) => $query->where('location_id', $request->integer('location_id')))
             ->when($request->filled('space_type_id'), fn ($query) => $query->where('space_type_id', $request->integer('space_type_id')))
             ->orderBy('location_id')
@@ -141,6 +141,6 @@ class SpaceController extends Controller
 
     private function loadForEditor(Space $space): Space
     {
-        return $space->load(['location', 'type', 'cancellationPolicy', 'rates', 'addons', 'packages']);
+        return $space->load(['location', 'type', 'cancellationPolicy', 'rates', 'addons', 'packages', 'games']);
     }
 }

@@ -72,6 +72,11 @@ async function Spaces() {
                             {(space.packages ?? []).filter((item) => item.is_active).length} packages <span className="text-muted">from {formatNaira(Math.min(...(space.packages ?? []).filter((item) => item.is_active).map((item) => item.price)))}</span>
                           </li>
                         )}
+                        {(space.games ?? []).some((item) => item.is_active) && (
+                          <li className="text-foreground">
+                            {(space.games ?? []).filter((item) => item.is_active).length} games <span className="text-muted">from {formatNaira(Math.min(...(space.games ?? []).filter((item) => item.is_active).map((item) => item.price)))} / hour</span>
+                          </li>
+                        )}
                         {(space.rates ?? []).map((rate) => (
                           <li key={rate.unit} className={rate.is_active ? "text-foreground" : "text-muted line-through"}>
                             {formatNaira(rate.price)} <span className="text-muted">/ {rateUnits.find((u) => u.unit === rate.unit)?.per}</span>

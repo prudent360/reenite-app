@@ -110,6 +110,17 @@ class Space extends Model
     }
 
     /**
+     * Games that can be played here (the PS5), each with its own price per hour. A space with
+     * active games is booked by the hour with a game chosen.
+     *
+     * @return HasMany<SpaceGame, $this>
+     */
+    public function games(): HasMany
+    {
+        return $this->hasMany(SpaceGame::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
      * @return BelongsToMany<Addon, $this>
      */
     public function addons(): BelongsToMany

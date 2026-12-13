@@ -18,6 +18,8 @@ export type BookingInput = {
   use_pass: boolean;
   /** Spaces booked by package: the chosen package (rate_unit "package", quantity 1). */
   package_id?: number | null;
+  /** Games spaces (the PS5): the chosen game, priced per hour. */
+  game_id?: number | null;
   /** A discount code, priced in the quote and applied to the invoice when the booking is held. */
   coupon_code?: string | null;
 };
@@ -158,6 +160,7 @@ export type StaffBookingInput = {
   addons: { id: number; quantity: number }[];
   use_pass: boolean;
   package_id: number | null;
+  game_id: number | null;
   customer_id: number | null;
 };
 

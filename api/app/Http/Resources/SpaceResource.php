@@ -57,6 +57,8 @@ class SpaceResource extends JsonResource
             // A space with packages is booked by package instead of its rates.
             'package_features' => $this->whenLoaded('packages', fn () => $this->package_features ?? []),
             'packages' => SpacePackageResource::collection($this->whenLoaded('packages')),
+            // A space with games is booked by the hour at the chosen game's price.
+            'games' => SpaceGameResource::collection($this->whenLoaded('games')),
         ];
     }
 }

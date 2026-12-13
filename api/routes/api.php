@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\V1\Admin\Workspace\PassPlanController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SeatHoldController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SelfCheckInController as AdminSelfCheckInController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceController;
+use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceGameController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SpacePackageController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceSeatController;
 use App\Http\Controllers\Api\V1\Admin\Workspace\SpaceTypeController;
@@ -362,6 +363,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::delete('spaces/{space}/photo', [SpaceController::class, 'removePhoto'])->name('spaces.photo.destroy');
                 Route::get('spaces/{space}/packages', [SpacePackageController::class, 'index'])->name('spaces.packages.index');
                 Route::put('spaces/{space}/packages', [SpacePackageController::class, 'update'])->name('spaces.packages.update');
+                Route::get('spaces/{space}/games', [SpaceGameController::class, 'index'])->name('spaces.games.index');
+                Route::put('spaces/{space}/games', [SpaceGameController::class, 'update'])->name('spaces.games.update');
                 Route::post('spaces/{space}/seats/floor-plan', [SpaceSeatController::class, 'floorPlan'])->name('spaces.seats.floor-plan');
                 Route::apiResource('spaces.seats', SpaceSeatController::class)->except('show')->scoped();
                 Route::apiResource('addons', AddonController::class)->except('show');

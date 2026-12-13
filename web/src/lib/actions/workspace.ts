@@ -101,6 +101,29 @@ export async function saveSpacePackages(spaceId: number, input: { features: Pack
   return { ok: true, message: input.packages.length === 0 ? "Packages removed. The space is booked by its rates again." : "Packages saved." };
 }
 
+/* ---------- Games (the PS5) ---------- */
+
+export type GameDraft = {
+  id: number | null;
+  name: string;
+  description: string | null;
+  /** Per hour, in kobo. */
+  price: number;
+  is_active: boolean;
+};
+
+/** Saves the games as a set; games left out are removed. */
+export async function saveSpaceGames(spaceId: number, games: GameDraft[]): Promise<FormState> {
+  try {
+    await api(`/admin/workspace/spaces/${spaceId}/games`, { method: "PUT", body: { games } });
+  } catch (error) {
+    return toFormState(error);
+  }
+  updateTag(WORKSPACE_TAG);
+  refresh();
+  return { ok: true, message: games.length === 0 ? "Games removed. The space is booked by its rates again." : "Games saved." };
+}
+
 /* ---------- Seats (hot desks) ---------- */
 
 /** Creates the seating plan's 22 seats (A01 to C06) in their zones, keeping any already set up. */

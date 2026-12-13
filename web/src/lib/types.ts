@@ -473,6 +473,17 @@ export type Space = {
   packages?: SpacePackage[];
   /** The rows of the packages' comparison table. */
   package_features?: PackageFeature[];
+  /** With active games (the PS5), the space is booked by the hour at the chosen game's price. */
+  games?: SpaceGame[];
+};
+
+/** A game on a games space, e.g. EA FC 26 on the PS5. `price` is per hour, in kobo. */
+export type SpaceGame = {
+  id: number;
+  name: string;
+  description: string | null;
+  price: number;
+  is_active: boolean;
 };
 
 /** A row of a space's package comparison (e.g. "Microphones"). */
@@ -600,6 +611,8 @@ export type StaffBookingSpace = {
   rates: { unit: RateUnit; price: number }[];
   /** When there are packages, the space is booked by package instead of its rates. */
   packages: { id: number; name: string; price: number; duration_minutes: number; duration_label: string }[];
+  /** When there are games, the space is booked by the hour at the chosen game's price. */
+  games: { id: number; name: string; price: number }[];
   addons: { id: number; name: string; price: number; charge_type: AddonChargeType; max_quantity: number | null }[];
 };
 
@@ -624,6 +637,8 @@ export type Booking = {
   rate_unit: RateUnit | "package";
   /** Booked as one of the space's packages. */
   package_name?: string | null;
+  /** The game chosen on a games space (the PS5). */
+  game_name?: string | null;
   quantity: number;
   seats: number;
   /** Named seats, on hot desks that have them set up. */

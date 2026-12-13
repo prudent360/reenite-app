@@ -41,6 +41,7 @@ class BookingResource extends JsonResource
             'ends_at' => $this->ends_at->toIso8601String(),
             'rate_unit' => $this->rate_unit,
             'package_name' => $this->package_name,
+            'game_name' => $this->game_name,
             'quantity' => $this->quantity,
             'seats' => $this->seats,
             'assigned_seats' => $this->whenLoaded('assignedSeats', fn () => $this->assignedSeats->map(fn ($seat) => [
