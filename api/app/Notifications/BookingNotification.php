@@ -39,12 +39,12 @@ class BookingNotification extends TemplatedNotification
     }
 
     /**
-     * Confirmations and reminders carry a calendar invite.
+     * Confirmations, reminders and moved bookings carry a calendar invite.
      */
     public function toMail(User $notifiable): MailMessage
     {
         $message = parent::toMail($notifiable);
-        if (in_array($this->key, [EmailTemplateKey::BookingConfirmed, EmailTemplateKey::BookingReminder], true)) {
+        if (in_array($this->key, [EmailTemplateKey::BookingConfirmed, EmailTemplateKey::BookingReminder, EmailTemplateKey::BookingRescheduled], true)) {
             $message->attachData(BookingCalendar::ics($this->booking), BookingCalendar::filename($this->booking), ['mime' => 'text/calendar; charset=utf-8; method=PUBLISH']);
         }
 

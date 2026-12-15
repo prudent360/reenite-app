@@ -114,7 +114,7 @@ class SmsTest extends TestCase
     public function test_sensible_events_are_on_until_an_admin_changes_them(): void
     {
         $this->assertSame(
-            ['booking_confirmed', 'booking_ended', 'booking_cancelled', 'invoice_reminder', 'order_completed', 'mail_received', 'compliance_overdue', 'appointment_starting_soon', 'waitlist_spot_open'],
+            ['booking_confirmed', 'booking_ended', 'booking_cancelled', 'booking_rescheduled', 'invoice_reminder', 'order_completed', 'mail_received', 'compliance_overdue', 'appointment_starting_soon', 'waitlist_spot_open'],
             app(Sms::class)->enabledEvents(),
         );
     }

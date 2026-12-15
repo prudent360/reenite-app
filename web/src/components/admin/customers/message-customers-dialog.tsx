@@ -6,13 +6,31 @@ import { Mail, MessageCircle, MessageSquareText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/ui/loader";
 import { messageCustomers } from "@/lib/actions/admin";
-import type { User } from "@/lib/types";
+import type { FormState } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Channel = "email" | "whatsapp" | "sms";
 
-/** Writes one message to the selected customers, by any mix of email, WhatsApp and SMS. */
-export function MessageCustomersDialog({ customers, onClose }: { customers: User[]; onClose: (sent: boolean) => void }) {
+export type MessageInput = { subject: string; message: string; channels: Channel[] };
+
+/** A ready-written message staff can start from, e.g. a thank-you after a visit. */
+export type MessagePreset = { label: string; subject: string; message: string };
+
+/**
+ * Writes one message to the selected customers, by any mix of email, WhatsApp and SMS. Sends
+ * through the Customers page by default; other pages pass their own `send` (e.g. by booking).
+ */
+export function MessageCustomersDialog({
+  customers,
+  onClose,
+  send: sendMessage = (input) => messageCustomers(customers.map((customer) => customer.id), input),
+  presets = [],
+}: {
+  customers: { id: number; name: string; status?: string }[];
+  onClose: (sent: boolean) => void;
+  send?: (input: MessageInput) => Promise<FormState>;
+  presets?: MessagePreset[];
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -24,7 +42,7 @@ export function MessageCustomersDialog({ customers, onClose }: { customers: User
     dialog.current?.showModal();
   }, []);
 
-  const suspended = customers.filter((customer) => customer.status !== "active").length;
+  const suspended = customers.filter((customer) => customer.status && customer.status !== "active").length;
 
   function toggle(channel: Channel) {
     setChannels((current) => (current.includes(channel) ? current.filter((value) => value !== channel) : [...current, channel]));
@@ -33,10 +51,7 @@ export function MessageCustomersDialog({ customers, onClose }: { customers: User
   function send(event: React.FormEvent) {
     event.preventDefault();
     startTransition(async () => {
-      const result = await messageCustomers(
-        customers.map((customer) => customer.id),
-        { subject: subject.trim(), message: message.trim(), channels },
-      );
+      const result = await sendMessage({ subject: subject.trim(), message: message.trim(), channels });
       if (result.ok) {
         toast.success(result.message);
         onClose(true);
@@ -68,6 +83,27 @@ export function MessageCustomersDialog({ customers, onClose }: { customers: User
         </div>
 
         <div className="space-y-4 px-5 py-5">
+          {presets.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted">Start from:</span>
+              {presets.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setSubject(preset.subject);
+                    setMessage(preset.message);
+                  }}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-sm font-semibold transition-colors",
+                    subject === preset.subject && message === preset.message ? "border-brand-500 bg-brand-500 text-white" : "border-border text-foreground hover:bg-surface-muted",
+                  )}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          )}
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold">Subject</span>
             <input value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={150} required className={cn(field, "h-10")} placeholder="e.g. We're closed on Friday" />

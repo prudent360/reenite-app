@@ -404,6 +404,22 @@ class BookingController extends Controller
         return $this->show($booking->refresh());
     }
 
+    /**
+     * Moves a booking to a new date or start time, keeping its space, length and price.
+     */
+    public function reschedule(Request $request, Booking $booking): BookingResource
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'notify' => ['sometimes', 'boolean'],
+        ]);
+
+        $this->bookings->reschedule($booking, $validated, $request->boolean('notify', true));
+
+        return $this->show($booking->refresh());
+    }
+
     public function approve(Booking $booking): BookingResource
     {
         $this->bookings->approve($booking);

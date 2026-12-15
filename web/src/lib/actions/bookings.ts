@@ -294,6 +294,40 @@ export async function cancelBookingAsStaff(reference: string, reason: string, re
   return adminCall(`/admin/bookings/${reference}/cancel`, { reason, refund_percent: refundPercent }, "Booking cancelled.");
 }
 
+/** Moves a booking to a new date or start time; same space, length and price. */
+export async function rescheduleBooking(reference: string, input: { date: string; start_time: string | null; notify: boolean }): Promise<FormState> {
+  try {
+    await api(`/admin/bookings/${reference}/reschedule`, { method: "PUT", body: input });
+  } catch (error) {
+    return toFormState(error);
+  }
+  refresh();
+  return { ok: true, message: input.notify ? "Booking moved. The customer has been emailed the new time." : "Booking moved." };
+}
+
+export type BulkBookingAction = "check_in" | "no_show" | "end" | "cancel";
+
+/** Runs one action on several bookings; ones it doesn't apply to are skipped and named in the message. */
+export async function bulkBookingAction(ids: number[], action: BulkBookingAction, cancel?: { reason: string; refund_percent: number }): Promise<FormState & { done?: number }> {
+  try {
+    const result = await api<{ done: number; message: string }>("/admin/bookings/bulk/action", { method: "POST", body: { ids, action, ...cancel } });
+    refresh();
+    return { ok: result.done > 0, message: result.message, done: result.done };
+  } catch (error) {
+    return toFormState(error);
+  }
+}
+
+/** Messages the people behind the selected bookings, once each. */
+export async function messageBookingCustomers(ids: number[], input: { subject: string; message: string; channels: ("email" | "whatsapp" | "sms")[] }): Promise<FormState> {
+  try {
+    const result = await api<{ message: string }>("/admin/bookings/bulk/message", { method: "POST", body: { ids, ...input } });
+    return { ok: true, message: result.message };
+  } catch (error) {
+    return toFormState(error);
+  }
+}
+
 export async function saveBookingSettings(input: BookingSettings): Promise<Result<BookingSettings>> {
   try {
     const result = await api<{ data: BookingSettings; message: string }>("/admin/settings/workspace", { method: "PUT", body: input });

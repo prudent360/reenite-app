@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\ActivityLogController;
 use App\Http\Controllers\Api\V1\Admin\AppointmentController as AdminAppointmentController;
 use App\Http\Controllers\Api\V1\Admin\BlogPostController;
+use App\Http\Controllers\Api\V1\Admin\BookingBulkController;
 use App\Http\Controllers\Api\V1\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Api\V1\Admin\BundleController;
 use App\Http\Controllers\Api\V1\Admin\ComplianceController as AdminComplianceController;
@@ -405,6 +406,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
                     Route::post('{booking}/no-show', [AdminBookingController::class, 'noShow'])->name('no-show');
                 });
                 Route::middleware('permission:bookings.manage')->group(function () {
+                    Route::post('bulk/message', [BookingBulkController::class, 'message'])->middleware('throttle:10,1')->name('bulk.message');
+                    Route::post('bulk/action', [BookingBulkController::class, 'action'])->middleware('throttle:30,1')->name('bulk.action');
+                    Route::put('{booking}/reschedule', [AdminBookingController::class, 'reschedule'])->name('reschedule');
                     Route::post('{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('cancel');
                     Route::post('{booking}/end', [AdminBookingController::class, 'end'])->name('end');
                     Route::post('{booking}/approve', [AdminBookingController::class, 'approve'])->name('approve');

@@ -582,6 +582,59 @@ class BookingService
     }
 
     /**
+     * Staff moving a booking to a new date or start time. The space, length, people and price stay
+     * the same, so the invoice and any pass credits are untouched; the new time must be free (the
+     * booking's own slot doesn't count against it) and its assigned seats must still be free.
+     * Reminders and ending notices go out again for the new time.
+     *
+     * @param  array{date: string, start_time?: string|null}  $input
+     */
+    public function reschedule(Booking $booking, array $input, bool $notifyCustomer = true): Booking
+    {
+        abort_unless($booking->status->isCancellable(), 422, 'Only bookings that are awaiting payment, awaiting approval or confirmed can be moved. This one is '.mb_strtolower($booking->status->label()).'.');
+
+        $booking->loadMissing(['space', 'user', 'assignedSeats']);
+        $previous = BookingNotification::bookingVariables($booking);
+
+        $quote = $this->quote($booking->space, [
+            'date' => $input['date'],
+            'start_time' => $input['start_time'] ?? null,
+            'rate_unit' => $booking->rate_unit,
+            'quantity' => (int) $booking->quantity,
+            'seats' => (int) $booking->seats,
+            'seat_ids' => $booking->assignedSeats->pluck('id')->all(),
+            'package_id' => $booking->space_package_id,
+            'game_id' => $booking->space_game_id,
+            'staff' => true,
+        ], $booking->user, $booking->id);
+
+        if ($quote['starts_at']->equalTo($booking->starts_at) && $quote['ends_at']->equalTo($booking->ends_at)) {
+            throw ValidationException::withMessages(['date' => 'That is the time it is already booked for.']);
+        }
+
+        DB::transaction(function () use ($booking, $quote) {
+            $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status->isCancellable(), 422, 'This booking can no longer be moved.');
+
+            $locked->update([
+                'starts_at' => $quote['starts_at'],
+                'ends_at' => $quote['ends_at'],
+                'reminder_sent_at' => null,
+                'ending_notice_sent_at' => null,
+            ]);
+        });
+
+        $booking->refresh()->load(['user', 'space.location']);
+        if ($notifyCustomer) {
+            $booking->user->notify(new BookingNotification(EmailTemplateKey::BookingRescheduled, $booking, [
+                'previous_time' => "{$previous['booking_date']}, {$previous['booking_time']}",
+            ]));
+        }
+
+        return $booking;
+    }
+
+    /**
      * Refund percentage the booking's policy allows right now (100% for unpaid bookings).
      */
     public function policyRefundPercent(Booking $booking): int

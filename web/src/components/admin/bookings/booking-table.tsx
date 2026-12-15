@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { BookingBulkBar } from "@/components/admin/bookings/booking-bulk-bar";
 import { BookingRowActions } from "@/components/admin/bookings/booking-row-actions";
 import { BookingStatusBadge } from "@/components/booking/booking-parts";
 import { Badge } from "@/components/ui/card";
@@ -46,16 +50,65 @@ function Payment({ booking }: { booking: Booking }) {
   return <span className="text-muted">—</span>;
 }
 
-/** Every booking as a row: who, which space, when, how they paid, and what staff can do about it. */
+const checkbox = "size-4 rounded border-border accent-brand-500";
+
+/**
+ * Every booking as a row: who, which space, when, how they paid, and what staff can do about it.
+ * Staff who manage bookings can tick several (or the whole page) to message the people who booked,
+ * or check in, cancel and so on together.
+ */
 export function BookingTable({ bookings, canManage }: { bookings: Booking[]; canManage: boolean }) {
+  const [selected, setSelected] = useState<number[]>([]);
+  const allBox = useRef<HTMLInputElement>(null);
+
+  // A new page or filter brings new rows; forget ticks for rows no longer shown.
+  const shown = bookings.map((booking) => booking.id).join(",");
+  const [lastShown, setLastShown] = useState(shown);
+  if (shown !== lastShown) {
+    setLastShown(shown);
+    setSelected((current) => current.filter((id) => bookings.some((booking) => booking.id === id)));
+  }
+
+  const chosen = bookings.filter((booking) => selected.includes(booking.id));
+  const allSelected = bookings.length > 0 && chosen.length === bookings.length;
+  useEffect(() => {
+    if (allBox.current) allBox.current.indeterminate = chosen.length > 0 && !allSelected;
+  }, [chosen.length, allSelected]);
+
+  function toggle(id: number) {
+    setSelected((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+  }
+
+  const tick = (booking: Booking) => (
+    <input
+      type="checkbox"
+      checked={selected.includes(booking.id)}
+      onChange={() => toggle(booking.id)}
+      aria-label={`Select booking ${booking.reference}`}
+      className={checkbox}
+    />
+  );
+
   return (
     <>
+      {canManage && chosen.length > 0 && <BookingBulkBar bookings={chosen} onDone={() => setSelected([])} onClear={() => setSelected([])} />}
+
+      {canManage && (
+        <label className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-sm font-semibold text-muted md:hidden">
+          <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? [] : bookings.map((booking) => booking.id))} className={checkbox} />
+          Select all on this page
+        </label>
+      )}
       {/* Phones get stacked cards; the table needs room. */}
       <ul className="divide-y divide-border md:hidden">
         {bookings.map((booking) => (
-          <li key={booking.reference} className={cn("space-y-2 px-4 py-4", booking.pending_transfer || booking.status === "pending_approval" ? "bg-info-soft/40" : "")}>
+          <li
+            key={booking.reference}
+            className={cn("space-y-2 px-4 py-4", booking.pending_transfer || booking.status === "pending_approval" ? "bg-info-soft/40" : "", selected.includes(booking.id) && "bg-brand-500/5")}
+          >
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+              {canManage && <span className="pt-1">{tick(booking)}</span>}
+              <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-foreground" data-private>{booking.customer?.name ?? "Customer"}</p>
                 <p className="truncate text-sm text-muted">{booking.customer?.email}</p>
               </div>
@@ -78,6 +131,18 @@ export function BookingTable({ bookings, canManage }: { bookings: Booking[]; can
         <table className="w-full min-w-[960px] text-left text-sm">
           <thead className="bg-surface-muted text-xs font-semibold uppercase tracking-wider text-muted">
             <tr>
+              {canManage && (
+                <th className="w-10 py-3 pl-5">
+                  <input
+                    ref={allBox}
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={() => setSelected(allSelected ? [] : bookings.map((booking) => booking.id))}
+                    aria-label="Select every booking on this page"
+                    className={checkbox}
+                  />
+                </th>
+              )}
               <th className="px-5 py-3">Customer</th>
               <th className="px-5 py-3">Space</th>
               <th className="px-5 py-3">Date and time</th>
@@ -89,7 +154,11 @@ export function BookingTable({ bookings, canManage }: { bookings: Booking[]; can
           </thead>
           <tbody className="divide-y divide-border">
             {bookings.map((booking) => (
-              <tr key={booking.reference} className={cn("align-top", booking.pending_transfer || booking.status === "pending_approval" ? "bg-info-soft/40" : "")}>
+              <tr
+                key={booking.reference}
+                className={cn("align-top", booking.pending_transfer || booking.status === "pending_approval" ? "bg-info-soft/40" : "", selected.includes(booking.id) && "bg-brand-500/5")}
+              >
+                {canManage && <td className="py-4 pl-5">{tick(booking)}</td>}
                 <td className="px-5 py-3.5">
                   <Link href={`/admin/bookings/${booking.reference}`} className="font-semibold text-foreground hover:text-brand-600" data-private>
                     {booking.customer?.name ?? "Customer"}

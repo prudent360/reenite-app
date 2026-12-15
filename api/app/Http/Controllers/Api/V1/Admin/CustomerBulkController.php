@@ -2,18 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Enums\EmailTemplateKey;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\User;
-use App\Notifications\CustomerMessageNotification;
-use App\Support\Sms;
-use App\Support\WhatsApp;
+use App\Support\CustomerMessenger;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 /**
@@ -81,55 +77,11 @@ class CustomerBulkController extends Controller
         return response()->json(['deleted' => $deleted, 'kept' => count($kept), 'message' => $message]);
     }
 
-    public function message(Request $request, WhatsApp $whatsApp, Sms $sms): JsonResponse
+    public function message(Request $request, CustomerMessenger $messenger): JsonResponse
     {
-        $validated = $request->validate($this->idRules() + [
-            'subject' => ['required', 'string', 'max:150'],
-            'message' => ['required', 'string', 'max:2000'],
-            'channels' => ['required', 'array', 'min:1'],
-            'channels.*' => ['string', Rule::in([CustomerMessageNotification::EMAIL, CustomerMessageNotification::WHATSAPP, CustomerMessageNotification::SMS])],
-        ]);
-        $customers = $this->customers($validated['ids'])->where('status', User::STATUS_ACTIVE);
-        $channels = array_values(array_unique($validated['channels']));
+        $validated = $request->validate($this->idRules() + CustomerMessenger::rules());
 
-        $byWhatsApp = 0;
-        if (in_array(CustomerMessageNotification::WHATSAPP, $channels, true)) {
-            if (! $whatsApp->isConfigured() || ! $whatsApp->templateFor(EmailTemplateKey::CustomerMessage)) {
-                abort_if($channels === [CustomerMessageNotification::WHATSAPP], 422, 'WhatsApp isn\'t ready for messages yet. In Settings, WhatsApp, add your approved template for "Message from the team".');
-            } else {
-                $byWhatsApp = $customers->filter(fn (User $customer) => $customer->wantsWhatsApp())->count();
-            }
-        }
-
-        $bySms = 0;
-        if (in_array(CustomerMessageNotification::SMS, $channels, true)) {
-            if (! $sms->isConfigured()) {
-                abort_if($channels === [CustomerMessageNotification::SMS], 422, "SMS isn't set up yet. Add your BulkSMS Nigeria details in Settings, SMS.");
-            } else {
-                $bySms = $customers->filter(fn (User $customer) => Sms::normalisePhone((string) $customer->phone) !== null)->count();
-            }
-        }
-
-        Notification::send($customers, new CustomerMessageNotification($validated['subject'], $validated['message'], $channels));
-
-        $count = $customers->count();
-        $parts = [];
-        if (in_array(CustomerMessageNotification::EMAIL, $channels, true)) {
-            $parts[] = "email to {$count}";
-        }
-        if (in_array(CustomerMessageNotification::WHATSAPP, $channels, true)) {
-            $parts[] = "WhatsApp to {$byWhatsApp} who opted in";
-        }
-        if (in_array(CustomerMessageNotification::SMS, $channels, true)) {
-            $parts[] = "SMS to {$bySms} with a phone number";
-        }
-
-        return response()->json([
-            'recipients' => $count,
-            'whatsapp' => $byWhatsApp,
-            'sms' => $bySms,
-            'message' => $count === 0 ? 'No active customers selected, so nothing was sent.' : 'Sending '.implode(' and ', $parts).'. It can take a minute or two to arrive.',
-        ]);
+        return response()->json($messenger->send($this->customers($validated['ids']), $validated['subject'], $validated['message'], $validated['channels']));
     }
 
     /**

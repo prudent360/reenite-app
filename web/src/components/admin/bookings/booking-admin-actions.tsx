@@ -10,6 +10,7 @@ import { Banknote } from "lucide-react";
 import { approveBooking, cancelBookingAsStaff, checkInBooking, declineBooking, markBookingNoShow, recordBookingPayment } from "@/lib/actions/bookings";
 import { RecordPaymentForm } from "@/components/admin/finance/record-payment-form";
 import { TransferDialog } from "@/components/admin/bookings/booking-row-actions";
+import { canReschedule, RescheduleDialog } from "@/components/admin/bookings/reschedule-dialog";
 import type { Booking, FormState } from "@/lib/types";
 import { formatNaira } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ export function BookingAdminActions({ booking, canManage }: { booking: Booking; 
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<"cancel" | "decline" | "payment" | null>(null);
   const [checkingTransfer, setCheckingTransfer] = useState(false);
+  const [moving, setMoving] = useState(false);
   const awaitingPayment = canManage && booking.status === "held" && Boolean(booking.invoice);
   const [reason, setReason] = useState("");
   const [refund, setRefund] = useState(100);
@@ -48,6 +50,7 @@ export function BookingAdminActions({ booking, canManage }: { booking: Booking; 
           </div>
         )}
         {checkingTransfer && <TransferDialog booking={booking} onClose={() => setCheckingTransfer(false)} />}
+        {moving && <RescheduleDialog booking={booking} onClose={() => setMoving(false)} />}
 
         <div className="flex flex-wrap gap-2">
           {awaitingPayment && !booking.pending_transfer && mode !== "payment" && (
@@ -80,6 +83,11 @@ export function BookingAdminActions({ booking, canManage }: { booking: Booking; 
                 Decline
               </Button>
             </>
+          )}
+          {canManage && canReschedule(booking) && (
+            <Button variant="outline" onClick={() => setMoving(true)} disabled={pending}>
+              Change date or time
+            </Button>
           )}
           {canManage && ["held", "confirmed"].includes(booking.status) && (
             <Button variant="outline" onClick={() => setMode("cancel")} disabled={pending}>

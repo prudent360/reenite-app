@@ -36,6 +36,7 @@ enum EmailTemplateKey: string
     case BookingEndingSoon = 'booking_ending_soon';
     case BookingEnded = 'booking_ended';
     case BookingCancelled = 'booking_cancelled';
+    case BookingRescheduled = 'booking_rescheduled';
     case WaitlistSpotOpen = 'waitlist_spot_open';
     case VisitorArrived = 'visitor_arrived';
     case GuestAccountInvite = 'guest_account_invite';
@@ -81,7 +82,7 @@ enum EmailTemplateKey: string
             self::InvoiceIssued, self::PaymentReceipt, self::TransferReceived, self::TransferRejected, self::InvoiceReminder, self::CheckoutNudge => 'Billing',
             self::OrderReceived, self::OrderUpdated, self::InfoRequested, self::OrderCompleted, self::OrderMessage => 'Orders',
             self::BookingConfirmed, self::BookingAwaitingPayment, self::BookingPendingApproval, self::BookingReminder, self::BookingEndingSoon, self::BookingEnded,
-            self::BookingCancelled, self::GuestAccountInvite, self::WaitlistSpotOpen, self::VisitorArrived => 'Bookings',
+            self::BookingCancelled, self::BookingRescheduled, self::GuestAccountInvite, self::WaitlistSpotOpen, self::VisitorArrived => 'Bookings',
             self::PassActivated, self::PassExpiring, self::MembershipActivated, self::MembershipRenewalDue,
             self::PassRenewalDue, self::RenewalUpcoming, self::RenewalFailed => 'Passes and memberships',
             self::MailReceived, self::MailScanned => 'Virtual office',
@@ -136,6 +137,7 @@ enum EmailTemplateKey: string
             self::BookingEndingSoon => 'Session ending soon',
             self::BookingEnded => 'Session ended',
             self::BookingCancelled => 'Booking cancelled',
+            self::BookingRescheduled => 'Booking moved',
             self::GuestAccountInvite => 'Guest: create an account',
             self::PassActivated => 'Pass activated',
             self::PassExpiring => 'Pass running out',
@@ -202,6 +204,7 @@ enum EmailTemplateKey: string
             self::BookingEndingSoon => 'Sent shortly before a session ends: 15 minutes before for a few hours, 1 hour before for a day, 1 day before for a week, 3 days before for longer.',
             self::BookingEnded => 'Sent when a session ends, automatically at its end time or when staff end it early.',
             self::BookingCancelled => 'Sent when a booking is cancelled, with any refund due.',
+            self::BookingRescheduled => 'Sent when staff move a booking to a new date or time, with an updated calendar invite.',
             self::GuestAccountInvite => 'Sent to guests after they book, inviting them to create an account to manage bookings.',
             self::PassActivated => 'Sent when a customer buys a flexible pass such as 3 days a week.',
             self::PassExpiring => 'Sent a few days before a pass period ends while visits are left.',
@@ -280,6 +283,7 @@ enum EmailTemplateKey: string
             self::BookingConfirmed => '{{app_name}}: Hi {{first_name}}, your booking for {{space_name}} on {{booking_date}}, {{booking_time}} is confirmed. Check-in code: {{check_in_code}}',
             self::BookingReminder => '{{app_name}}: Reminder, {{first_name}}. {{space_name}} at {{location_name}} tomorrow, {{booking_time}}. Check-in code: {{check_in_code}}',
             self::BookingEnded => '{{app_name}}: Thanks for coming in, {{first_name}}. Your {{space_name}} session has ended. We hope to see you again soon.',
+            self::BookingRescheduled => '{{app_name}}: Hi {{first_name}}, your {{space_name}} booking {{booking_reference}} has moved to {{booking_date}}, {{booking_time}}.',
             self::BookingCancelled => '{{app_name}}: Hi {{first_name}}, your booking {{booking_reference}} for {{space_name}} on {{booking_date}} has been cancelled. Refund: {{refund_amount}}',
             self::BookingEndingSoon => '{{app_name}}: Hi {{first_name}}, your {{space_name}} session ends in {{time_left}} ({{end_time}}). Ask at reception to extend.',
             self::CustomerMessage => '{{app_name}}: Hi {{first_name}}, {{message}}',
@@ -316,7 +320,7 @@ enum EmailTemplateKey: string
      */
     public static function defaultSmsEvents(): array
     {
-        return [self::BookingConfirmed, self::BookingEnded, self::BookingCancelled, self::InvoiceReminder, self::OrderCompleted, self::MailReceived, self::ComplianceOverdue, self::AppointmentStartingSoon, self::WaitlistSpotOpen];
+        return [self::BookingConfirmed, self::BookingEnded, self::BookingCancelled, self::BookingRescheduled, self::InvoiceReminder, self::OrderCompleted, self::MailReceived, self::ComplianceOverdue, self::AppointmentStartingSoon, self::WaitlistSpotOpen];
     }
 
     public function isEssential(): bool
@@ -376,6 +380,7 @@ enum EmailTemplateKey: string
             self::BookingReminder => $common + $booking + ['check_in_code' => 'Code to show at reception'],
             self::BookingEndingSoon => $common + $booking + ['time_left' => 'e.g. 15 minutes or 3 days', 'end_time' => 'When it ends, e.g. 5:00pm today'],
             self::BookingEnded => $common + $booking + ['end_time' => 'When it ended'],
+            self::BookingRescheduled => $common + $booking + ['previous_time' => 'The date and time it was before', 'check_in_code' => 'Code to show at reception'],
             self::BookingCancelled => $common + $booking + ['refund_amount' => 'Refund due (or "No refund")', 'reason' => 'Why it was cancelled'],
             self::GuestAccountInvite => $common + ['booking_reference' => 'Booking number', 'email' => 'The email they booked with'],
             self::PassActivated => $common + ['pass_name' => 'Pass', 'allowance' => 'e.g. 3 visits a week', 'valid_until' => 'End of the current period', 'amount' => 'Amount paid'],
@@ -605,6 +610,13 @@ enum EmailTemplateKey: string
                 'body' => "Your booking for {{space_name}} on {{booking_date}}, {{booking_time}} has been cancelled.\n\n{{reason}}\n\nRefund: {{refund_amount}}",
                 'button_text' => 'Book again',
                 'footer' => 'Refunds usually reach your account within 5 to 10 working days.',
+            ],
+            self::BookingRescheduled => [
+                'subject' => 'Your booking {{booking_reference}} has moved',
+                'heading' => 'Hi {{first_name}},',
+                'body' => "Your {{space_name}} booking at {{location_name}} has moved.\n\nNew time: {{booking_date}}, {{booking_time}}\nWas: {{previous_time}}\n\nYour check-in code stays the same: {{check_in_code}}. We've attached an updated calendar invite.",
+                'button_text' => 'View booking',
+                'footer' => "If this time doesn't work for you, reply to this email or call us and we'll sort it out.",
             ],
             self::GuestAccountInvite => [
                 'subject' => 'Keep track of your {{app_name}} bookings',
