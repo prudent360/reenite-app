@@ -20,6 +20,29 @@ class ServiceCatalogueSeeder extends Seeder
 
     private const SIGNATURE = ['Signature', 'Sign on white paper, then scan or photograph it.'];
 
+    /**
+     * Data protection registration with the Nigeria Data Protection Commission. Also added to
+     * existing sites by the add_ndpc_registration_service migration, hidden until priced.
+     */
+    public const NDPC = [
+        'name' => 'NDPC Data Protection Registration', 'slug' => 'ndpc-registration', 'fee' => 50_000, 'gov' => 0, 'days' => 14,
+        'summary' => 'Register with the Nigeria Data Protection Commission and get your NDPC certificate faster.',
+        'description' => "Businesses that collect and use a lot of people's personal data, such as customer, staff, student or patient records, must register with the Nigeria Data Protection Commission (NDPC) under the Nigeria Data Protection Act 2023.\n\n"
+            .'We work out which NDPC category your business falls into, prepare and file your registration, and follow it up with the Commission until your certificate is issued. You get your certificate faster, without the back and forth.',
+        'requires_business' => true,
+        'fields' => [
+            ['rc_number', 'RC / BN number', 'text', true],
+            ['sector', 'Business sector', 'text', true, 'placeholder' => 'e.g. Fintech, school, hospital, online store'],
+            ['data_subjects', 'About how many people do you hold personal data on?', 'select', true,
+                'options' => ['Fewer than 200', '200 to 1,000', '1,000 to 5,000', 'More than 5,000'],
+                'help' => 'Customers, staff, students or patients. It helps us work out your NDPC category.'],
+            ['website', 'Website or app (if any)', 'text', false],
+            ['dpo', 'Data protection officer (name and email), if you have one', 'text', false],
+        ],
+        'docs' => [['Certificate of registration', 'Your CAC certificate.'], self::ID_DOCUMENT],
+        'stages' => ['Request received', 'Category assessed', 'Registration filed with NDPC', 'Certificate issued'],
+    ];
+
     public function run(): void
     {
         $catalogue = [
@@ -131,6 +154,7 @@ class ServiceCatalogueSeeder extends Seeder
                         'docs' => [self::ID_DOCUMENT],
                         'stages' => ['Request received', 'Availability search', 'Application filed', 'Acceptance issued'],
                     ],
+                    self::NDPC,
                 ],
             ],
             [
@@ -198,17 +222,27 @@ class ServiceCatalogueSeeder extends Seeder
      */
     private function seedService(ServiceCategory $category, array $data, int $order): void
     {
-        $service = Service::updateOrCreate(['slug' => Str::slug($data['name'])], [
+        self::createService($category, $data, $order);
+    }
+
+    /**
+     * Creates or refreshes one service with its form, documents and stages.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function createService(ServiceCategory $category, array $data, int $order, bool $isActive = true): Service
+    {
+        $service = Service::updateOrCreate(['slug' => $data['slug'] ?? Str::slug($data['name'])], [
             'service_category_id' => $category->id,
             'name' => $data['name'],
             'summary' => $data['summary'],
-            'description' => $data['summary'],
+            'description' => $data['description'] ?? $data['summary'],
             'service_fee' => $data['fee'] * 100,
             'government_fee' => $data['gov'] * 100,
             'turnaround_days' => $data['days'],
             'requires_business' => $data['requires_business'] ?? false,
             'sort_order' => $order,
-        ]);
+        ] + ($isActive ? [] : ['is_active' => false]));
 
         $service->formFields()->delete();
         foreach ($data['fields'] as $position => $field) {
@@ -233,5 +267,7 @@ class ServiceCatalogueSeeder extends Seeder
         foreach ($data['stages'] as $position => $name) {
             $service->stages()->create(['name' => $name, 'sort_order' => $position]);
         }
+
+        return $service;
     }
 }

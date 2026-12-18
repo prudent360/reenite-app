@@ -870,7 +870,7 @@ const legalWork = [
   {
     title: "Tax compliance",
     icon: ReceiptText,
-    items: ["TIN registration", "VAT registration and monthly returns", "PAYE and Company Income Tax filing", "Tax Clearance Certificate (TCC)"],
+    items: ["TIN registration", "VAT registration and monthly returns", "PAYE and Company Income Tax filing", "Tax Clearance Certificate (TCC)", "NDPC data protection registration"],
   },
 ];
 

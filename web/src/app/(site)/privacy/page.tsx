@@ -100,7 +100,7 @@ const sections: LegalSection[] = [
         <ul>
           <li>
             <strong>Government agencies</strong> we file with on your behalf, such as the Corporate Affairs Commission (CAC), the Federal Inland
-            Revenue Service, state internal revenue services, SCUML and the trademarks registry.
+            Revenue Service, state internal revenue services, SCUML, the Nigeria Data Protection Commission (NDPC) and the trademarks registry.
           </li>
           <li>
             <strong>Payment providers</strong> (Paystack, Flutterwave or Stripe, depending on how you pay), who process your payment.

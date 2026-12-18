@@ -58,6 +58,7 @@ export const pillars: Pillar[] = [
       "PAYE setup",
       "Tax Clearance Certificate (TCC)",
       "Withholding Tax",
+      "NDPC data protection registration",
     ],
   },
   {
